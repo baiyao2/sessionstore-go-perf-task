@@ -53,26 +53,26 @@ func New(clk clock.Clock) *Cache {
 
 // Set inserts or overwrites id. A zero expiresAt means the item never expires.
 func (c *Cache) Set(id string, value []byte, expiresAt time.Time) {
-		c.items[id] = Item{Value: value, ExpiresAt: expiresAt}
-	}
+	c.items[id] = Item{Value: value, ExpiresAt: expiresAt}
+}
 
 // Get returns the live item for id. Expired items are treated as missing.
 func (c *Cache) Get(id string) (Item, bool) {
-		item, ok := c.items[id]
+	item, ok := c.items[id]
 	if !ok {
-				return Item{}, false
+		return Item{}, false
 	}
 	if item.Expired(c.clock) {
-				return Item{}, false
+		return Item{}, false
 	}
-		return item, true
+	return item, true
 }
 
 // TouchExpire updates the expiration of a live item. When rewrite is not nil
 // it rebuilds the stored payload under the cache lock, so the payload's copy
 // of the expiration stays in sync with the cache metadata.
 func (c *Cache) TouchExpire(id string, expiresAt time.Time, rewrite func(old []byte, expiresAt time.Time) []byte) (Item, bool) {
-			item, ok := c.items[id]
+	item, ok := c.items[id]
 	if !ok || item.Expired(c.clock) {
 		return Item{}, false
 	}
@@ -86,23 +86,23 @@ func (c *Cache) TouchExpire(id string, expiresAt time.Time, rewrite func(old []b
 
 // Delete removes id and reports whether it was present.
 func (c *Cache) Delete(id string) bool {
-		_, ok := c.items[id]
+	_, ok := c.items[id]
 	delete(c.items, id)
-		return ok
+	return ok
 }
 
 // Items returns a copy of the entire map. Expired items are included.
 func (c *Cache) Items() map[string]Item {
-		m := make(map[string]Item, len(c.items))
+	m := make(map[string]Item, len(c.items))
 	for k, v := range c.items {
 		m[k] = v
 	}
-		return m
+	return m
 }
 
 // DeleteExpired removes every expired item and returns the number removed.
 func (c *Cache) DeleteExpired() int {
-			removed := 0
+	removed := 0
 	for k, v := range c.items {
 		if v.Expired(c.clock) {
 			delete(c.items, k)

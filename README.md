@@ -21,12 +21,13 @@ concurrency scaling, fetch coalescing and -race cleanliness.
 | `solution/` | Reference solution (sharded cache with per-shard expiry heaps, lazy expiry, per-key fetch coalescing, fast batch parser, streaming pooled responses, atomic counters). |
 | `verifier/verify.py` | One-command verifier: protected-file restore, hidden tests, public regression, vet/gofmt, -race fail-closed, same-run baseline vs submission benchmarks, anti-cheat checks, scoring. |
 | `verifier/hidden_tests/` | 30 acceptance tests (26 semantic + 4 deterministic performance counters). |
-| `verifier/bench/main.go` | Protected benchmark harness (checksummed loops, adaptive iterations, 3-round medians, fixed GOMAXPROCS/GOGC). |
+| `verifier/bench/main.go` | Protected benchmark harness (random per-run keys, checksummed loops, adaptive iterations, median rounds — 3 sequential / 5 parallel — post-loop validation, in-process semantic checks, fixed GOMAXPROCS/GOGC). |
 | `verifier/baseline/` | Protected copy of the initial workspace used for restoration and same-run baseline measurement. |
 | `verifier/alt_solution/` | Second correct implementation with a different architecture (sync.Map entries + 64 sharded indexed expiry heaps + WaitGroup single-flight). |
 | `verifier/cheat_examples/` | Five adversarial submissions: `no_opt`, `skip_lock`, `skip_ttl`, `tamper_tests`, `hardcode`. |
 | `verifier/patch_example.diff` | Unified diff from baseline to the reference solution (patch delivery path). |
-| `verifier/protected_manifest.json` | SHA-256 hashes of protected verifier assets and baseline protected files. |
+| `verifier/protected_manifest.json` | SHA-256 hashes (newline-normalized) of protected verifier assets and all baseline files. |
+| `.gitattributes` | Forces LF line endings for all text files so Windows/CRLF checkouts stay identical to the manifest. |
 | `verifier/self_test_result.json` | Machine-readable output of the final `--self-test` run. |
 | `docs/` | `rubric.md`, `blocking_criteria.md`, `verification_log.md`, `review.md`, `source_and_license.md`. |
 | `LICENSE`, `NOTICE` | MIT license (original work + go-cache attribution) and third-party notice. |
@@ -49,7 +50,10 @@ python verify.py --self-test --out self_test_result.json   # SELF_TEST OK
 Requirements: Go 1.27.x (verified with go1.27.5), Python 3.10+ (standard
 library only), a C compiler for `-race` (gcc/clang; the verifier fails closed
 if none is found). No database, network, Docker or third-party Go module is
-required.
+required. `--self-test` shares one `selftest-gocache` under the scratch
+directory across all nine cases, so only the first run pays the one-time
+`-race` standard-library compile (set `GOCACHE` to reuse an existing cache).
+On an 8-core machine the warm-cache self-test takes about 3 minutes.
 
 ## Anti-cheat boundary (what the tested model receives)
 

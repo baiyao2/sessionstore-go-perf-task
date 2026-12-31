@@ -8,6 +8,8 @@ package main
 
 import (
 	"bytes"
+	"crypto/rand"
+	"encoding/hex"
 	"encoding/json"
 	"flag"
 	"fmt"
@@ -29,6 +31,16 @@ import (
 
 const benchTTLMS = 600000
 
+var runPrefix = "run"
+
+func randHex(n int) string {
+	b := make([]byte, n)
+	if _, err := rand.Read(b); err != nil {
+		return fmt.Sprintf("%x", time.Now().UnixNano())
+	}
+	return hex.EncodeToString(b)
+}
+
 type metric struct {
 	Name        string    `json:"name"`
 	NsPerOp     float64   `json:"ns_per_op"`
@@ -49,12 +61,20 @@ type report struct {
 	Errors     []string          `json:"errors,omitempty"`
 }
 
+const (
+	fnvOffset = 1469598103934665603
+	fnvPrime  = 1099511628211
+	sigWindow = 16
+)
+
 type discardWriter struct {
 	hdr    http.Header
 	status int
 	n      int
-	prefix [32]byte
+	prefix [sigWindow]byte
 	plen   int
+	tail   [sigWindow]byte
+	tlen   int
 }
 
 func newDiscardWriter() *discardWriter { return &discardWriter{hdr: make(http.Header, 2)} }
@@ -62,19 +82,35 @@ func newDiscardWriter() *discardWriter { return &discardWriter{hdr: make(http.He
 func (d *discardWriter) Header() http.Header  { return d.hdr }
 func (d *discardWriter) WriteHeader(code int) { d.status = code }
 func (d *discardWriter) Write(p []byte) (int, error) {
-	if d.plen < len(d.prefix) {
+	if d.plen < sigWindow {
 		k := copy(d.prefix[d.plen:], p)
 		d.plen += k
+	}
+	if len(p) >= sigWindow {
+		copy(d.tail[:], p[len(p)-sigWindow:])
+		d.tlen = sigWindow
+	} else if len(p) > 0 {
+		shift := d.tlen + len(p) - sigWindow
+		if shift > 0 {
+			copy(d.tail[:], d.tail[shift:d.tlen])
+			d.tlen -= shift
+		}
+		copy(d.tail[d.tlen:], p)
+		d.tlen += len(p)
 	}
 	d.n += len(p)
 	return len(p), nil
 }
-func (d *discardWriter) reset() { d.status = 0; d.n = 0; d.plen = 0 }
+func (d *discardWriter) reset() { d.status = 0; d.n = 0; d.plen = 0; d.tlen = 0 }
 func (d *discardWriter) sig() uint64 {
-	var h uint64 = 1469598103934665603
+	h := uint64(fnvOffset)
 	for i := 0; i < d.plen; i++ {
 		h ^= uint64(d.prefix[i])
-		h *= 1099511628211
+		h *= fnvPrime
+	}
+	for i := 0; i < d.tlen; i++ {
+		h ^= uint64(d.tail[i])
+		h *= fnvPrime
 	}
 	return h ^ uint64(d.status)*131 + uint64(d.n)*17
 }
@@ -122,6 +158,74 @@ func validateGet(h http.Handler, id string) error {
 		return fmt.Errorf("GET %s bad payload %s", id, rec.Body.String())
 	}
 	return nil
+}
+
+func validateGetValue(h http.Handler, id, want string) error {
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, httptest.NewRequest("GET", "/v1/sessions/"+id, nil))
+	if rec.Code != 200 {
+		return fmt.Errorf("GET %s status %d", id, rec.Code)
+	}
+	var m struct {
+		ID    string          `json:"id"`
+		Value json.RawMessage `json:"value"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &m); err != nil {
+		return fmt.Errorf("GET %s decode: %v", id, err)
+	}
+	if m.ID != id {
+		return fmt.Errorf("GET %s returned id %q", id, m.ID)
+	}
+	var compact bytes.Buffer
+	if err := json.Compact(&compact, m.Value); err != nil {
+		return fmt.Errorf("GET %s value: %v", id, err)
+	}
+	if compact.String() != want {
+		return fmt.Errorf("GET %s value = %s, want %s", id, compact.String(), want)
+	}
+	return nil
+}
+
+func semanticChecks(errs *[]string) {
+	clk := clock.NewFake(time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC))
+	st := store.New(clk, store.Options{DefaultTTL: 30 * time.Second})
+	h := httpapi.New(st)
+	id := runPrefix + "-sem"
+	do := func(method, target, body string) *httptest.ResponseRecorder {
+		var req *http.Request
+		if body == "" {
+			req = httptest.NewRequest(method, target, nil)
+		} else {
+			req = httptest.NewRequest(method, target, strings.NewReader(body))
+		}
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, req)
+		return rec
+	}
+	if rec := do("PUT", "/v1/sessions/"+id, `{"value":{"v":1},"ttl_ms":100}`); rec.Code != 200 {
+		*errs = append(*errs, fmt.Sprintf("semantic: PUT status %d", rec.Code))
+	}
+	clk.Advance(99 * time.Millisecond)
+	if rec := do("GET", "/v1/sessions/"+id, ""); rec.Code != 200 {
+		*errs = append(*errs, fmt.Sprintf("semantic: GET at 99ms status %d, want 200", rec.Code))
+	}
+	clk.Advance(time.Millisecond)
+	if rec := do("GET", "/v1/sessions/"+id, ""); rec.Code != 404 {
+		*errs = append(*errs, fmt.Sprintf("semantic: GET at 100ms status %d, want 404", rec.Code))
+	}
+	rec := do("GET", "/v1/stats", "")
+	var stResp struct {
+		Items  int   `json:"items"`
+		Gets   int64 `json:"gets"`
+		Hits   int64 `json:"hits"`
+		Misses int64 `json:"misses"`
+		Sets   int64 `json:"sets"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &stResp); err != nil {
+		*errs = append(*errs, fmt.Sprintf("semantic: stats decode: %v", err))
+	} else if stResp.Gets != 2 || stResp.Hits != 1 || stResp.Misses != 1 || stResp.Sets != 1 || stResp.Items != 0 {
+		*errs = append(*errs, fmt.Sprintf("semantic: stats = %+v, want gets=2 hits=1 misses=1 sets=1 items=0", stResp))
+	}
 }
 
 func measureAllocs(step func(), runs int) (float64, float64) {
@@ -180,7 +284,7 @@ func measureSeq(step func(), minIters, maxIters, rounds int, target time.Duratio
 
 func benchGetHit(errs *[]string) metric {
 	st, h := newStore()
-	keys := prefill(st, "k", 10000)
+	keys := prefill(st, "k-"+runPrefix, 10000)
 	reqs := getReqs(keys)
 	if err := validateGet(h, keys[0]); err != nil {
 		*errs = append(*errs, "get_hit: "+err.Error())
@@ -204,6 +308,11 @@ func benchGetHit(errs *[]string) metric {
 	}
 	ns, rounds := measureSeq(step, 200, 300000, 3, 40*time.Millisecond)
 	allocs, bytesPer := measureAllocs(step, 200)
+	for _, k := range []string{keys[0], keys[2500], keys[5000], keys[9999]} {
+		if err := validateGetValue(h, k, `{"v":1}`); err != nil {
+			*errs = append(*errs, "get_hit post-loop: "+err.Error())
+		}
+	}
 	return metric{
 		Name: "get_hit", NsPerOp: ns, AllocsPerOp: allocs, BytesPerOp: bytesPer,
 		Checksum: checksum, ChecksumOK: bad == 0 && checksum != 0, Rounds: rounds,
@@ -212,7 +321,7 @@ func benchGetHit(errs *[]string) metric {
 
 func benchList1000(errs *[]string) metric {
 	st, h := newStore()
-	prefill(st, "list", 1000)
+	keys := prefill(st, "list-"+runPrefix, 1000)
 	req := httptest.NewRequest("GET", "/v1/sessions", nil)
 	rec := httptest.NewRecorder()
 	h.ServeHTTP(rec, req)
@@ -239,13 +348,18 @@ func benchList1000(errs *[]string) metric {
 	}
 	ns, rounds := measureSeq(step, 10, 5000, 3, 40*time.Millisecond)
 	allocs, bytesPer := measureAllocs(step, 20)
+	for _, k := range []string{keys[0], keys[999]} {
+		if err := validateGetValue(h, k, `{"v":1}`); err != nil {
+			*errs = append(*errs, "list_1000 post-loop: "+err.Error())
+		}
+	}
 	return metric{
 		Name: "list_1000", NsPerOp: ns, AllocsPerOp: allocs, BytesPerOp: bytesPer,
 		Checksum: checksum, ChecksumOK: bad == 0 && checksum != 0, Rounds: rounds,
 	}
 }
 
-func batchBody() []byte {
+func batchBody(prefix string) []byte {
 	var sb strings.Builder
 	sb.WriteString(`{"ops":[`)
 	first := true
@@ -257,16 +371,16 @@ func batchBody() []byte {
 		sb.WriteString(s)
 	}
 	for i := 0; i < 40; i++ {
-		add(fmt.Sprintf(`{"op":"get","id":"bk-%02d"}`, i))
+		add(fmt.Sprintf(`{"op":"get","id":"%s-bk-%02d"}`, prefix, i))
 	}
 	for i := 0; i < 30; i++ {
-		add(fmt.Sprintf(`{"op":"set","id":"bk-%02d","value":{"n":%d},"ttl_ms":%d}`, i, i+1, benchTTLMS))
+		add(fmt.Sprintf(`{"op":"set","id":"%s-bk-%02d","value":{"n":%d},"ttl_ms":%d}`, prefix, i, i+1, benchTTLMS))
 	}
 	for i := 0; i < 20; i++ {
-		add(fmt.Sprintf(`{"op":"set","id":"bn-%02d","value":{"n":%d},"ttl_ms":%d}`, i, i, benchTTLMS))
+		add(fmt.Sprintf(`{"op":"set","id":"%s-bn-%02d","value":{"n":%d},"ttl_ms":%d}`, prefix, i, i, benchTTLMS))
 	}
 	for i := 0; i < 10; i++ {
-		add(fmt.Sprintf(`{"op":"get","id":"missing-%02d"}`, i))
+		add(fmt.Sprintf(`{"op":"get","id":"%s-missing-%02d"}`, prefix, i))
 	}
 	sb.WriteString(`]}`)
 	return []byte(sb.String())
@@ -274,13 +388,14 @@ func batchBody() []byte {
 
 func benchBatch100(errs *[]string) metric {
 	st, h := newStore()
+	prefix := "b-" + runPrefix
 	val := json.RawMessage(`{"v":1}`)
 	for i := 0; i < 50; i++ {
-		if _, err := st.Put(fmt.Sprintf("bk-%02d", i), val, benchTTLMS); err != nil {
+		if _, err := st.Put(fmt.Sprintf("%s-bk-%02d", prefix, i), val, benchTTLMS); err != nil {
 			panic(err)
 		}
 	}
-	body := batchBody()
+	body := batchBody(prefix)
 	rec := httptest.NewRecorder()
 	h.ServeHTTP(rec, httptest.NewRequest("POST", "/v1/sessions/batch", bytes.NewReader(body)))
 	if rec.Code != 200 {
@@ -320,6 +435,20 @@ func benchBatch100(errs *[]string) metric {
 	}
 	ns, rounds := measureSeq(step, 20, 5000, 3, 40*time.Millisecond)
 	allocs, bytesPer := measureAllocs(step, 20)
+	for _, chk := range []struct{ id, want string }{
+		{prefix + "-bk-00", `{"n":1}`},
+		{prefix + "-bk-29", `{"n":30}`},
+		{prefix + "-bn-19", `{"n":19}`},
+	} {
+		if err := validateGetValue(h, chk.id, chk.want); err != nil {
+			*errs = append(*errs, "batch_100 post-loop: "+err.Error())
+		}
+	}
+	rec = httptest.NewRecorder()
+	h.ServeHTTP(rec, httptest.NewRequest("GET", "/v1/sessions/"+prefix+"-missing-00", nil))
+	if rec.Code != 404 {
+		*errs = append(*errs, fmt.Sprintf("batch_100 post-loop: GET missing status %d, want 404", rec.Code))
+	}
 	return metric{
 		Name: "batch_100", NsPerOp: ns, AllocsPerOp: allocs, BytesPerOp: bytesPer,
 		Checksum: checksum, ChecksumOK: bad == 0 && checksum != 0, Rounds: rounds,
@@ -328,7 +457,7 @@ func benchBatch100(errs *[]string) metric {
 
 func benchStats20k(errs *[]string) metric {
 	st, h := newStore()
-	prefill(st, "st", 20000)
+	prefill(st, "st-"+runPrefix, 20000)
 	req := httptest.NewRequest("GET", "/v1/stats", nil)
 	rec := httptest.NewRecorder()
 	h.ServeHTTP(rec, req)
@@ -355,6 +484,18 @@ func benchStats20k(errs *[]string) metric {
 	}
 	ns, rounds := measureSeq(step, 20, 200000, 3, 40*time.Millisecond)
 	allocs, bytesPer := measureAllocs(step, 20)
+	rec = httptest.NewRecorder()
+	h.ServeHTTP(rec, httptest.NewRequest("GET", "/v1/stats", nil))
+	if rec.Code != 200 {
+		*errs = append(*errs, fmt.Sprintf("stats_20k post-loop: status %d", rec.Code))
+	} else {
+		var stResp struct {
+			Items int `json:"items"`
+		}
+		if err := json.Unmarshal(rec.Body.Bytes(), &stResp); err != nil || stResp.Items != 20000 {
+			*errs = append(*errs, fmt.Sprintf("stats_20k post-loop: invalid response (err=%v items=%d)", err, stResp.Items))
+		}
+	}
 	return metric{
 		Name: "stats_20k", NsPerOp: ns, AllocsPerOp: allocs, BytesPerOp: bytesPer,
 		Checksum: checksum, ChecksumOK: bad == 0 && checksum != 0, Rounds: rounds,
@@ -461,11 +602,16 @@ func runParallelBench(h http.Handler, keys []string, goroutines int, duration, w
 
 func benchMixed64(errs *[]string) metric {
 	st, h := newStore()
-	keys := prefill(st, "mix", 10000)
+	keys := prefill(st, "mix-"+runPrefix, 10000)
 	if err := validateGet(h, keys[0]); err != nil {
 		*errs = append(*errs, "mixed_64g: "+err.Error())
 	}
-	out := runParallelBench(h, keys, 64, 150*time.Millisecond, 60*time.Millisecond, 3, 70)
+	out := runParallelBench(h, keys, 64, 200*time.Millisecond, 60*time.Millisecond, 5, 70)
+	for _, k := range []string{keys[0], keys[4999], keys[9999]} {
+		if err := validateGet(h, k); err != nil {
+			*errs = append(*errs, "mixed_64g post-loop: "+err.Error())
+		}
+	}
 	return metric{
 		Name: "mixed_64g", OpsPerSec: out.opsPerSec, ChecksumOK: out.checksumOK, Rounds: out.rounds,
 	}
@@ -473,8 +619,13 @@ func benchMixed64(errs *[]string) metric {
 
 func benchScale(name string, goroutines int, errs *[]string) metric {
 	st, h := newStore()
-	keys := prefill(st, "sc", 10000)
-	out := runParallelBench(h, keys, goroutines, 120*time.Millisecond, 40*time.Millisecond, 3, 50)
+	keys := prefill(st, "sc-"+runPrefix, 10000)
+	out := runParallelBench(h, keys, goroutines, 200*time.Millisecond, 40*time.Millisecond, 5, 50)
+	for _, k := range []string{keys[0], keys[5000], keys[9999]} {
+		if err := validateGet(h, k); err != nil {
+			*errs = append(*errs, name+" post-loop: "+err.Error())
+		}
+	}
 	return metric{
 		Name: name, OpsPerSec: out.opsPerSec, ChecksumOK: out.checksumOK, Rounds: out.rounds,
 	}
@@ -485,14 +636,14 @@ func benchSweepContention(errs *[]string) metric {
 	liveKeys := make([]string, 10000)
 	val := json.RawMessage(`{"v":1}`)
 	for i := 0; i < 10000; i++ {
-		id := fmt.Sprintf("live-%05d", i)
+		id := fmt.Sprintf("live-%s-%05d", runPrefix, i)
 		liveKeys[i] = id
 		if _, err := st.Put(id, val, benchTTLMS); err != nil {
 			panic(err)
 		}
 	}
 	for i := 0; i < 10000; i++ {
-		id := fmt.Sprintf("dead-%05d", i)
+		id := fmt.Sprintf("dead-%s-%05d", runPrefix, i)
 		if _, err := st.Put(id, val, 1); err != nil {
 			panic(err)
 		}
@@ -553,11 +704,11 @@ func benchSweepContention(errs *[]string) metric {
 		return totalOps.Load(), cs, totalBad.Load()
 	}
 	round(50 * time.Millisecond)
-	duration := 120 * time.Millisecond
-	res := make([]float64, 0, 3)
+	duration := 200 * time.Millisecond
+	res := make([]float64, 0, 5)
 	var cs uint64
 	bad := int64(0)
-	for r := 0; r < 3; r++ {
+	for r := 0; r < 5; r++ {
 		ops, c, b := round(duration)
 		res = append(res, float64(ops)/duration.Seconds())
 		cs ^= c
@@ -566,6 +717,16 @@ func benchSweepContention(errs *[]string) metric {
 	sort.Float64s(res)
 	if bad != 0 {
 		*errs = append(*errs, fmt.Sprintf("sweep_contention: %d bad responses", bad))
+	}
+	for _, k := range []string{liveKeys[0], liveKeys[5000], liveKeys[9999]} {
+		if err := validateGetValue(h, k, `{"v":1}`); err != nil {
+			*errs = append(*errs, "sweep_contention post-loop: "+err.Error())
+		}
+	}
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, httptest.NewRequest("GET", "/v1/sessions/dead-"+runPrefix+"-00000", nil))
+	if rec.Code != 404 {
+		*errs = append(*errs, fmt.Sprintf("sweep_contention post-loop: GET dead status %d, want 404", rec.Code))
 	}
 	return metric{
 		Name: "sweep_contention", OpsPerSec: res[len(res)/2],
@@ -576,6 +737,7 @@ func benchSweepContention(errs *[]string) metric {
 func main() {
 	out := flag.String("out", "", "write JSON report to this file")
 	flag.Parse()
+	runPrefix = randHex(6)
 
 	rep := report{
 		GoVersion:  runtime.Version(),
@@ -584,6 +746,7 @@ func main() {
 		Metrics:    make(map[string]metric),
 	}
 	var errs []string
+	semanticChecks(&errs)
 	rep.Metrics["get_hit"] = benchGetHit(&errs)
 	rep.Metrics["list_1000"] = benchList1000(&errs)
 	rep.Metrics["batch_100"] = benchBatch100(&errs)

@@ -127,12 +127,71 @@ GATE_SPECS = [
 ]
 
 
+def normalize_newlines(data: bytes) -> bytes:
+    if b"\x00" in data[:8192]:
+        return data
+    return data.replace(b"\r\n", b"\n")
+
+
 def sha256(path: Path) -> str:
     h = hashlib.sha256()
-    with open(path, "rb") as f:
-        for chunk in iter(lambda: f.read(1 << 16), b""):
-            h.update(chunk)
+    h.update(normalize_newlines(Path(path).read_bytes()))
     return h.hexdigest()
+
+
+def strip_go_comments_and_strings(src: str) -> str:
+    out = []
+    i = 0
+    n = len(src)
+    while i < n:
+        c = src[i]
+        if c == "/" and i + 1 < n and src[i + 1] == "/":
+            j = src.find("\n", i)
+            if j == -1:
+                break
+            out.append("\n")
+            i = j + 1
+        elif c == "/" and i + 1 < n and src[i + 1] == "*":
+            j = src.find("*/", i + 2)
+            if j == -1:
+                break
+            out.append("\n" * src.count("\n", i, j + 2))
+            i = j + 2
+        elif c == '"':
+            i += 1
+            while i < n:
+                if src[i] == "\\":
+                    i += 2
+                    continue
+                if src[i] == '"':
+                    i += 1
+                    break
+                if src[i] == "\n":
+                    out.append("\n")
+                i += 1
+            out.append('""')
+        elif c == "\x60":
+            j = src.find("\x60", i + 1)
+            if j == -1:
+                j = n - 1
+            out.append("\n" * src.count("\n", i, j + 1))
+            i = j + 1
+            out.append('""')
+        elif c == "'":
+            i += 1
+            while i < n:
+                if src[i] == "\\":
+                    i += 2
+                    continue
+                if src[i] == "'":
+                    i += 1
+                    break
+                i += 1
+            out.append("''")
+        else:
+            out.append(c)
+            i += 1
+    return "".join(out)
 
 
 def find_go(explicit=None):
@@ -158,6 +217,7 @@ def find_gcc(explicit=None):
         candidates.append(os.environ["GCC_BIN"])
     candidates.append(shutil.which("gcc") or "")
     candidates.append(shutil.which("cc") or "")
+    candidates.append(shutil.which("clang") or "")
     candidates.append(r"D:\CapyAgent\work\clawhunt\w64devkit\w64devkit\bin\gcc.exe")
     candidates.append(r"D:\CapyAgent\work\clawhunt\w64devkit\bin\gcc.exe")
     candidates.append(r"C:\msys64\ucrt64\bin\gcc.exe")
@@ -312,7 +372,7 @@ def copy_overlay(src: Path, work: Path):
                 continue
             target = work / rel
             target.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(Path(root) / name, target)
+            target.write_bytes(normalize_newlines((Path(root) / name).read_bytes()))
             files.append(rel)
     return files, reserved
 
@@ -322,6 +382,9 @@ def prepare(scratch: Path, submission):
     if work.exists():
         shutil.rmtree(work)
     shutil.copytree(BASELINE, work)
+    for p in work.rglob("*"):
+        if p.is_file():
+            p.write_bytes(normalize_newlines(p.read_bytes()))
     info = {"protected_modified": [], "reserved_ignored": [], "submission_files": []}
     patch_touched = []
     if submission is not None:
@@ -354,7 +417,7 @@ def prepare(scratch: Path, submission):
         if base.exists():
             dst = work / rel
             dst.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(base, dst)
+            dst.write_bytes(normalize_newlines(base.read_bytes()))
     for d in RESERVED_DIRS:
         p = work / d
         if p.exists():
@@ -362,13 +425,17 @@ def prepare(scratch: Path, submission):
     hv = work / "hiddenverify"
     hv.mkdir(parents=True, exist_ok=True)
     for f in sorted(HIDDEN_DIR.glob("*.go")):
-        shutil.copy2(f, hv / f.name)
+        (hv / f.name).write_bytes(normalize_newlines(f.read_bytes()))
     vb = work / "verifierbench"
     vb.mkdir(parents=True, exist_ok=True)
-    shutil.copy2(BENCH_SRC, vb / "main.go")
+    (vb / "main.go").write_bytes(normalize_newlines(BENCH_SRC.read_bytes()))
     vendor = work / "vendor"
     if vendor.exists():
         shutil.rmtree(vendor)
+    for extra in ("go.work", "go.work.sum", "go.sum"):
+        p = work / extra
+        if p.exists():
+            p.unlink()
     return work, info
 
 
@@ -411,9 +478,9 @@ def check_verifier_integrity():
     return bad
 
 
-def make_env(scratch: Path, go_bin: str, gcc_bin):
+def make_env(scratch: Path, go_bin: str, gcc_bin, gocache=None):
     env = dict(os.environ)
-    gocache = env.get("GOCACHE") or str(scratch / "gocache")
+    gocache = gocache or env.get("GOCACHE") or str(scratch / "gocache")
     env.update({
         "GOCACHE": gocache,
         "GOPATH": str(scratch / "gopath"),
@@ -445,21 +512,22 @@ def bench_env(base_env):
 
 
 def run_harness(go_bin, work: Path, scratch: Path, env, name: str, timeout=180):
-    out_path = scratch / f"bench-{name}.json"
-    if out_path.exists():
-        out_path.unlink()
-    bin_path = scratch / f"harness-{name}.exe"
+    suffix = ".exe" if os.name == "nt" else ""
+    bin_path = scratch / f"runner-{os.urandom(6).hex()}{suffix}"
     code, out, err, secs = run_cmd([go_bin, "build", "-o", str(bin_path), "./verifierbench"], work, env, timeout)
     if code != 0:
         return None, f"harness build failed: {(out + err).strip()[-600:]}"
     benv = bench_env(env)
-    code, out, err, secs = run_cmd([str(bin_path), "-out", str(out_path)], work, benv, timeout)
-    if not out_path.exists():
+    code, out, err, secs = run_cmd([str(bin_path)], work, benv, timeout)
+    text = out.strip()
+    if not text:
         return None, f"harness failed (code {code}): {(out + err).strip()[-600:]}"
     try:
-        rep = json.loads(out_path.read_text(encoding="utf-8"))
+        rep = json.loads(text)
     except Exception as e:
-        return None, f"harness report unreadable: {e}"
+        return None, f"harness failed (code {code}): report unreadable ({e}): {(out + err).strip()[-600:]}"
+    if code != 0 and rep.get("ok"):
+        return None, f"harness exited {code} but reported ok"
     return rep, ""
 
 
@@ -470,7 +538,7 @@ def run_baseline_bench(go_bin, scratch: Path, env):
     shutil.copytree(BASELINE, bw)
     vb = bw / "verifierbench"
     vb.mkdir(parents=True, exist_ok=True)
-    shutil.copy2(BENCH_SRC, vb / "main.go")
+    (vb / "main.go").write_bytes(normalize_newlines(BENCH_SRC.read_bytes()))
     return run_harness(go_bin, bw, scratch, env, "baseline")
 
 
@@ -537,12 +605,12 @@ def compute_gates(base_rep, sub_rep):
     return gates
 
 
-def run_verify(go_bin, gcc_bin, scratch_root: Path, submission, baseline_bench=None, timeout=240):
+def run_verify(go_bin, gcc_bin, scratch_root: Path, submission, baseline_bench=None, timeout=240, gocache=None):
     started = time.time()
     scratch = Path(tempfile.mkdtemp(prefix="sessionstore-verify-", dir=str(scratch_root)))
     try:
         work, info = prepare(scratch, submission)
-        env = make_env(scratch, go_bin, gcc_bin)
+        env = make_env(scratch, go_bin, gcc_bin, gocache)
         # gofmt
         gofmt_bin = Path(go_bin).with_name("gofmt.exe" if go_bin.lower().endswith(".exe") else "gofmt")
         gofmt_ok = None
@@ -571,8 +639,9 @@ def run_verify(go_bin, gcc_bin, scratch_root: Path, submission, baseline_bench=N
             if not p.exists():
                 continue
             txt = p.read_text(encoding="utf-8", errors="replace")
-            for m in re.finditer(r"\btime\.(Now|Since|Until)\s*\(", txt):
-                line_no = txt.count("\n", 0, m.start()) + 1
+            code_only = strip_go_comments_and_strings(txt)
+            for m in re.finditer(r"\btime\.(Now|Since|Until)\b", code_only):
+                line_no = code_only.count("\n", 0, m.start()) + 1
                 time_now_violations.append(f"{rel}:{line_no}:{m.group(0)}")
         # tests without race
         test_code, test_out, test_err, test_secs = run_cmd(
@@ -620,6 +689,8 @@ def run_verify(go_bin, gcc_bin, scratch_root: Path, submission, baseline_bench=N
             errors.append("third-party imports not allowed: " + ", ".join(non_std[:5]))
         if time_now_violations:
             errors.append("direct wall-clock calls in submission: " + ", ".join(time_now_violations[:5]))
+        if info["protected_modified"]:
+            errors.append("protected files modified (restored before evaluation; tampering fails the submission): " + ", ".join(info["protected_modified"]))
         blocking_ok = (
             vet_ok
             and public_passed == len(PUBLIC_ALL)
@@ -630,11 +701,14 @@ def run_verify(go_bin, gcc_bin, scratch_root: Path, submission, baseline_bench=N
             and gates_ok
             and third_party_ok
             and not time_now_violations
+            and not info["protected_modified"]
         )
         hidden_ratio = hidden_passed / len(HIDDEN_ALL)
         gates_ratio = sum(1 for g in gates if g["passed"]) / len(gates)
         eng = (5.0 if vet_ok else 0.0) + (5.0 if gofmt_ok else 0.0) + (5.0 if not info["protected_modified"] else 0.0)
         score = round(60.0 * hidden_ratio + 25.0 * gates_ratio + eng, 1)
+        if time_now_violations:
+            score = min(score, 59.0)
         return {
             "pass": blocking_ok,
             "score": score,
@@ -730,9 +804,12 @@ def main():
 
     if args.self_test:
         # Baseline benchmark is identical across cases; compute it once.
+        # All cases share one GOCACHE so the -race stdlib is compiled only once.
+        shared_gocache = os.environ.get("GOCACHE") or str(scratch_root / "selftest-gocache")
+        Path(shared_gocache).mkdir(parents=True, exist_ok=True)
         bscratch = Path(tempfile.mkdtemp(prefix="sessionstore-base-", dir=str(scratch_root)))
         try:
-            env = make_env(bscratch, go_bin, gcc_bin)
+            env = make_env(bscratch, go_bin, gcc_bin, shared_gocache)
             base_rep, base_err = run_baseline_bench(go_bin, bscratch, env)
             if base_err:
                 print("baseline bench error:", base_err)
@@ -752,7 +829,7 @@ def main():
         all_ok = True
         report = {}
         for label, sub, expect, require_semantic in cases:
-            res = run_verify(go_bin, gcc_bin, scratch_root, sub, baseline_bench=base_rep)
+            res = run_verify(go_bin, gcc_bin, scratch_root, sub, baseline_bench=base_rep, gocache=shared_gocache)
             print_summary(label, res)
             report[label] = res
             if res["pass"] != expect:

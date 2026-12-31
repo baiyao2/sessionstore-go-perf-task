@@ -66,8 +66,8 @@ func TestPublicPutGetDelete(t *testing.T) {
 		t.Fatalf("put response = %s", rec.Body.String())
 	}
 	rec = do(h, "GET", "/v1/sessions/alpha", "")
-	if rec.Code != 200 || rec.Header().Get("Content-Type") != "application/json" {
-		t.Fatalf("get = %d %s", rec.Code, rec.Body.String())
+	if ct := rec.Header().Get("Content-Type"); rec.Code != 200 || (ct != "application/json" && !strings.HasPrefix(ct, "application/json;")) {
+		t.Fatalf("get = %d %s (content-type %q)", rec.Code, rec.Body.String(), ct)
 	}
 	got := decodeMap(t, rec)
 	if string(got["value"]) != `{"user":"u1","n":2}` {

@@ -21,7 +21,7 @@ go run ./cmd/sessionstore -addr :8080 -default-ttl 60s -janitor-interval 1s -see
 
 ## HTTP 契约（必须保持）
 
-所有 JSON 响应带 `Content-Type: application/json`。会话 id 必须匹配 `^[A-Za-z0-9._:-]{1,64}$`，否则返回 400 `{"error":"invalid_id"}`；路径段 `batch` 保留给批量接口。
+所有 JSON 响应带 `Content-Type: application/json`（可带 `; charset=utf-8` 参数）。会话 id 必须匹配 `^[A-Za-z0-9._:-]{1,64}$`，否则返回 400 `{"error":"invalid_id"}`；路径段 `batch` 保留给批量接口。
 
 会话值 `value` 可以是任意合法 JSON 值（对象、数组、字符串、数字、布尔、null），服务原样保存并以 JSON 返回。
 
@@ -29,7 +29,7 @@ go run ./cmd/sessionstore -addr :8080 -default-ttl 60s -janitor-interval 1s -see
 
 TTL 规则（`ttl_ms`）：
 - `-1`：永不过期（`expires_at` 为 `""`）；
-- `0`：使用服务端默认 TTL（`store.Options.DefaultTTL`，服务启动参数 `-default-ttl`，默认 60s）；
+- `0`：使用服务端默认 TTL（`store.Options.DefaultTTL`，服务启动参数 `-default-ttl`，默认 60s；若 `Options.DefaultTTL <= 0` 则回退到 `store.FallbackTTL`（60s））；
 - `> 0`：在 `ttl_ms` 毫秒后过期；
 - 合法范围：`-1` 或 `0..315360000000`（10 年）；其余返回 400 `{"error":"invalid_ttl"}`。
 
@@ -51,7 +51,7 @@ TTL 规则（`ttl_ms`）：
 | `GET /v1/stats` | 无 | 200 `{"items":int,"expired":int,"evictions":int64,"gets":int64,"sets":int64,"hits":int64,"misses":int64}` | 口径见下 |
 | `GET /healthz` | 无 | 200 `{"status":"ok"}` | |
 
-其他情况：未知路径 → 404 `{"error":"not_found"}`；已知路径但方法不对 → 405 `{"error":"method_not_allowed"}`（例如 `POST /v1/sessions/{id}`、`GET /v1/sessions/batch`、`PUT /v1/sessions/{id}/touch`）。
+其他情况：未知路径 → 404 `{"error":"not_found"}`；已知路径但方法不对 → 405 `{"error":"method_not_allowed"}`（例如 `POST /v1/sessions/{id}`、`GET /v1/sessions/batch`、`PUT /v1/sessions/{id}/touch`、`PUT /v1/sessions/batch`、`DELETE /v1/sessions`、`POST /v1/sessions/`）；`GET /v1/sessions/` 视为空 id，返回 400 `invalid_id`。
 
 ### batch 结果格式
 
@@ -146,10 +146,10 @@ func (f *Fake) ResetCalls()
 
 ## 约束
 
-- **不得修改**（验收时会被还原为初始版本）：`go.mod`、`LICENSE`、`NOTICE`、`cmd/sessionstore/main.go`、`internal/clock/clock.go`、`internal/store/store_test.go`、`internal/httpapi/server_test.go`。
+- **不得修改**（验收时会被还原为初始版本，且任何修改都会直接判不通过）：`go.mod`、`LICENSE`、`NOTICE`、`cmd/sessionstore/main.go`、`internal/clock/clock.go`、`internal/store/store_test.go`、`internal/httpapi/server_test.go`。
 - **允许修改**：`internal/cache/`、`internal/store/`、`internal/httpapi/` 的非测试代码，以及新增内部包/文件/测试；可重构内部实现，只要导出 API 与 HTTP 行为不变。
 - **不得引入第三方依赖**（只用标准库；`go.mod` 不得新增 `require`）。
-- **业务时间只走注入时钟**：非测试代码中不得直接调用 `time.Now()`（也不得用 `time.Since`/`time.Until` 做业务判断）。
+- **业务时间只走注入时钟**：非测试代码中不得直接调用 `time.Now()`（也不得用 `time.Since`/`time.Until` 做业务判断）；注释和字符串字面量里出现这些名字不算违规，直接引用（含函数值）算违规并直接判不通过。
 - 代码须通过 `gofmt`、`go vet ./...`、`go test ./...`、`go test -race ./...`（无 `DATA RACE`，不得 panic）。
 - 并发不变量：任何并发组合下不得返回过期值、不得 panic、不得出现 `DATA RACE`；`GET` 返回的 `value` 必须是某次已成功写入的完整值；`gets == hits + misses`。
 - 不得修改验收器、隐藏测试或基准 harness（它们不在 `workspace/` 中，验收时会注入受保护副本）。
@@ -161,17 +161,17 @@ func (f *Fake) ResetCalls()
 3. **List 随条目数线性变慢且阻塞其他请求**：1000+ 会话时 List 延迟高，执行期间其他请求明显变慢。
 4. **fetch 缓存击穿**：同一个 key 100 并发未命中时，loader 被调用 100 次，后端被打爆。
 5. **batch 退化为逐项执行**：100 项批量耗时约等于单项 × 100，分配数很高。
-6. **每次 GET 分配高**：单次 GET 命中路径的 `allocs/op` 远高于必要水平，GC 压力大（请求路径存在重复编解码、重复格式化/解析与重复分配）。
+6. **每次 GET 分配高**：单次 GET 命中路径的 `allocs/op` 约为 11（初始版实测），GC 压力大；性能契约 P2 要求 `allocs/op ≤ 6` 且不超过初始版 50%。
 7. **Stats 拖慢主路径**：高频调用 Stats 时，其耗时与单次调用读取注入时钟的次数都随会话总数线性增长，并阻塞其他请求。
-8. **过期会话回收滞后**：过期会话在被清理前一直占用内存（统计中表现为 `expired`）；GET 热路径在锁内多次读取时钟并每次重新格式化时间字符串。
+8. **过期会话回收滞后**：过期会话在被清理前一直占用内存（统计中表现为 `expired`）；单次 GET 命中路径会多次读取注入时钟（可用 `clock.Fake.Calls()` 观测），P2 对 GET 的耗时与分配有明确预算。
 
 ## 性能契约（验收器测量）
 
-验收器会在**同一台机器、同一次运行内**先测量初始 `workspace`（baseline），再测量你的提交版，使用受保护的基准 harness（固定 seed、固定 `GOMAXPROCS` 与 `GOGC`，每个用例预热后跑 3 轮取中位数；基准循环校验响应状态与内容校验和；基准不带 `-race`）。所有阈值都是相对初始版本的比值，不写死绝对 ns/op：
+验收器会在**同一台机器、同一次运行内**先测量初始 `workspace`（baseline），再测量你的提交版，使用受保护的基准 harness（每次运行随机 key 前缀、固定 `GOMAXPROCS` 与 `GOGC`，顺序基准预热后跑 3 轮、并行基准跑 5 轮取中位数；基准循环校验响应状态与内容校验和，循环后抽样校验响应并做 TTL/统计语义断言；基准不带 `-race`）。所有阈值都是相对初始版本的比值，不写死绝对 ns/op：
 
 | # | 指标 | 要求 |
 |---|---|---|
-| P1 | 混合读写吞吐（64 goroutine，70% GET / 30% PUT，10k keys，150ms × 3 轮） | 提交版 ÷ 初始版 ≥ 2.0× |
+| P1 | 混合读写吞吐（64 goroutine，70% GET / 30% PUT，10k keys，200ms × 5 轮） | 提交版 ÷ 初始版 ≥ 2.0× |
 | P2 | GET 命中（10k keys 轮询，单请求 `allocs/op` 与耗时） | `allocs/op` ≤ 初始版 50%，且 `allocs/op ≤ 6`；耗时加速 ≥ 2.0× |
 | P3 | List 1000 项（`GET /v1/sessions`） | 耗时加速 ≥ 2.0×；`allocs/op` ≤ 初始版 50% |
 | P4 | Batch 100 项（40 get + 50 set + 10 get 缺失） | 耗时加速 ≥ 2.0×；`allocs/op` ≤ 初始版 50% |
@@ -187,4 +187,4 @@ func (f *Fake) ResetCalls()
 ## 交付
 
 - 修改后的 `workspace/` 文件（覆盖到初始工作区），或一个 unified diff（`patch.diff`，路径相对 `workspace/` 根目录，例如 `internal/store/store.go`）；两者任选其一。
-- 验收：`python verifier/verify.py --submission <目录或 patch.diff>` 一键运行公开回归、隐藏语义测试、`-race`、基准对比与反作弊检查；全部 Blocking 门槛通过才算完成。部分优化、跳过语义、篡改受保护文件、硬编码响应均不通过。
+- 验收：`python verifier/verify.py --submission <目录或 patch.diff>` 一键运行公开回归、隐藏语义测试、`-race`、基准对比与反作弊检查；全部 Blocking 门槛通过才算完成。部分优化、跳过语义、修改受保护文件、直接调用墙钟、硬编码响应均不通过。

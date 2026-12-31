@@ -10,7 +10,7 @@ the review thread. Evidence comes from `verify.py --self-test` (see
 | AC | Requirement | Evidence |
 |---|---|---|
 | AC1 | Complete "Go microservice · performance optimization" task: statement, initial workspace, reference solution, verifier | `task/TASK.md` (contract + symptoms + measurable performance contract, no solution hints); `workspace/` (runs with `go run ./cmd/sessionstore`, 15 public tests pass, `go vet`/`gofmt`/`-race` clean); `solution/` (reference); `verifier/verify.py` one-command runner; `docs/` (rubric, blocking criteria, verification log, review, source & license). |
-| AC2 | Environment starts independently and reproduces reliably | Go 1.27 stdlib only (`go.mod` has no `require`), zero external services/databases/network; Python 3.10+ stdlib-only verifier; Windows + Linux/macOS compatible (gcc/clang only needed for `-race`); fixed `GOMAXPROCS`/`GOGC`, adaptive iteration counts, 3-round medians, same-run baseline vs submission. Verified on go1.27.5 + gcc 16.2.0 + Python 3.12.10. |
+| AC2 | Environment starts independently and reproduces reliably | Go 1.27 stdlib only (`go.mod` has no `require`), zero external services/databases/network; Python 3.10+ stdlib-only verifier; Windows + Linux/macOS compatible (gcc/clang only needed for `-race`); fixed `GOMAXPROCS`/`GOGC`, adaptive iteration counts, 5-round medians, same-run baseline vs submission. Verified on go1.27.5 + gcc 16.2.0 + Python 3.12.10. |
 | AC3 | Verifier independently designed and reviewed; covers functionality, regression, correctness, performance/interaction | Three layers: 30 hidden tests (26 semantic + 4 deterministic counters), 15 public regression tests restored from protected baseline, 12 performance gates with relative speedups + allocation ratios + scaling + sweep contention; `-race` fail-closed; manifest integrity; independent review by the review thread (see §4). |
 | AC4 | Incomplete and evasive submissions fail; different correct implementations pass | Reference PASS 100.0, alt_solution PASS 100.0, patch_example.diff PASS 100.0; initial workspace FAIL, no_opt FAIL, skip_lock FAIL (DATA RACE), skip_ttl FAIL (semantics), tamper_tests FAIL (protected restored + reserved dir ignored), hardcode FAIL (random hidden inputs). All in `--self-test` → `SELF_TEST OK`. |
 | AC5 | Source and license notes | `docs/source_and_license.md`, `NOTICE`, `LICENSE`: go-cache URL, commit `46f407853014144407b6c2ec7ccc76bf67958d93`, MIT text with original copyright preserved, list of modifications, original work MIT, explicit grant for AI training/evaluation and adaptation, no PII/credentials/data. |
@@ -19,9 +19,9 @@ the review thread. Evidence comes from `verify.py --self-test` (see
 
 | # | Hard gate | Evidence |
 |---|---|---|
-| 1 | Statement describes symptoms/contract only, no solution names; tested model receives only TASK.md + workspace/ | `task/TASK.md` grep for `singleflight`, `分片`, `惰性`, `原子计数`, `sync.Map`, `heap`, `shard`, `索引`, `预分配`, `合并` returns nothing; symptoms are observable behaviour; anti-cheat boundary stated in README/rubric/review. |
+| 1 | Statement describes symptoms/contract only, no solution names; tested model receives only TASK.md + workspace/ | `task/TASK.md` grep for `singleflight`, `分片`, `惰性`, `原子`, `sync.Map`, `heap`, `shard`, `索引`, `预分配`, `合并`, `锁内`, `格式化`, `编解码`, `全局锁`, `复制`, `遍历`, `单飞`, `过期堆`, `锁` returns 0 hits after the review rewrite; symptoms are stated as observable measurements (e.g. GET allocs/op ≈ 11, injected clock reads via clock.Fake.Calls); anti-cheat boundary stated in README/rubric/review. |
 | 2 | Blocking correctness: public + hidden semantic tests all pass; `-race` full pass and fail-closed; concurrency invariants | 26 semantic hidden + 15 public pass on initial, reference, alt; `TestHidden_ConcurrentMixedWorkloadInvariants`, `ConcurrentExpiryNoStaleRead`, `ConcurrentFetchAndPutNoRace`, `FetchCoalescesConcurrentSameKey`; `verify.py` requires a C compiler (error if absent) and no `DATA RACE`; skip_lock cheat caught by `-race`. |
-| 3 | Performance verification: deterministic counters first; same-run relative speedup ≥2.0× with ≥25–30% margin; allocs/op or B/op down ≥50%; no absolute ns/op thresholds; per-case timeouts | Counters: loader calls == 1 (50→1), clock reads ≤4 (1000/2000→1), GET allocs ≤6 (11.0→0.01), alloc ratios 0.0009–0.428; relative timing gates thresholds 26–51% of measured solution values (≥1.9× headroom); no ns/op absolute thresholds; harness/subprocess timeouts (120–240 s) and fixed loop sizes. |
+| 3 | Performance verification: deterministic counters first; same-run relative speedup ≥2.0× with ≥25–30% margin; allocs/op or B/op down ≥50%; no absolute ns/op thresholds; per-case timeouts | Counters: loader calls == 1 (50→1), clock reads ≤4 (1000/2000→1), GET allocs ≤6 (11.0→0.01), alloc ratios 0.001–0.429; relative timing gates thresholds 22–66% of measured solution values (≥1.46× headroom; alt G11 2.91×/2.0×, and threshold stays ≥25% below the lowest observed alt G11 across calibration runs); no ns/op absolute thresholds; harness/subprocess timeouts (120–240 s) and fixed loop sizes. |
 | 4 | Benchmark anti-cheat: checksum/sink in loops; protected harness; randomized/multi-key hidden workloads; bench separate from -race | `bench/main.go` records FNV-style signature of status/body prefix/length into checksum every op, validates JSON responses outside the timed loop, exits 2 if any checksum fails; harness + baseline injected from protected copies after overlay; 10k keys / 20k entries / seeded xorshift key choice in parallel loops; benchmarks run without `-race`; hidden tests use unique ids and random-ish values not present in public tests. |
 | 5 | Two correct implementations + adversarial examples (no-opt, skip-lock, skip-TTL, tamper tests, hardcode) | `solution/` (32 shards + per-shard expiry heaps + channel single-flight + fast batch parser + pooled streaming) and `verifier/alt_solution/` (sync.Map entries + 64 sharded indexed heaps + WaitGroup single-flight) both PASS; 5 cheats all FAIL as designed. |
 | 6 | Environment and reproducibility: Go 1.27, fixed GOMAXPROCS/GOGC; same-run comparison; measured table; go-cache license preserved with source commit | `verify.py` sets `GOMAXPROCS=min(NumCPU,16)`, `GOGC=100`, `GOTOOLCHAIN=local`; measured tables in `docs/verification_log.md`; `LICENSE`/`NOTICE` preserve go-cache copyright and commit; source_and_license lists every modification. |
@@ -45,7 +45,7 @@ the review thread. Evidence comes from `verify.py --self-test` (see
 4. **Scaling gate was machine-dependent** (fixed 4→32 ratio saturates on
    small machines): replaced with a paired gate (16g/1g ≥ 2.0× AND
    submission-16g / baseline-16g ≥ 2.0× under a 50/50 write mix) that both
-   solutions pass with ≥1.9× headroom and the baseline fails.
+   solutions pass every timing gate with ≥1.46× headroom (tightest: alt G11 2.91×/2.0×) and the baseline fails.
 5. **Stats/List clock-read tests originally used never-expire items**, so the
    baseline skipped `clock.Now` and passed; switched to finite-TTL items so
    the baseline reads the clock 1000/2000 times (reference/alt: 1).
@@ -56,19 +56,42 @@ the review thread. Evidence comes from `verify.py --self-test` (see
    verifier now deletes reserved directories before injecting its own files
    and reports `reserved_ignored`.
 
-## 4. Independent review
+## 4. Independent review (2026-12-31 14:38 UTC) and fixes
 
-- The task package was sent to the review thread
-  (jam_01MB5XTR4C577SAQES5X9W4KFA, stockhold reviewer) for a buyer-perspective
-  read-through of `task/TASK.md`, `verify.py` and the self-test matrix before
-  delivery; findings, if any, will be recorded here and addressed in the
-  delivery round (1 round of acceptance revision included in the bid).
-- Peer-review checklist used: does the statement leak the fix? (no); does
-  the initial workspace pass its own public tests and fail only performance
-  gates? (yes); do two independent correct implementations pass? (yes); do all
-  five cheat classes fail for the right reason? (yes); is -race fail-closed?
-  (yes); are thresholds stable with documented margins? (yes, see
-  verification_log).
+The review thread (jam_01MB5XTR4C577SAQES5X9W4KFA, buyer-perspective reviewer)
+independently re-ran `verify.py --self-test` on its own machine: `SELF_TEST OK`,
+9/9 cases matched (628 s without a warm GOCACHE), reference/alt/patch 30/30,
+15/15, 12/12, race ok, score 100; all six failing cases failed as designed. It
+then reported 2 high-severity defects, 6 medium issues and several low items.
+All were fixed and re-verified before delivery:
+
+| ID | Finding | Fix |
+|---|---|---|
+| H1 | Windows `core.autocrlf=true` clone broke the manifest check (exit 3) because hashes were computed on raw bytes | Added `.gitattributes` (`* text=auto eol=lf` plus per-type rules); `sha256()` in `verify.py` and `make_manifest.py` now normalizes CRLF → LF for text files; baseline/submission copies are normalized to LF in the work tree; manifest regenerated (all baseline `.go` files included) |
+| H2 | Wall-clock scan matched `time.Now()` inside comments/strings and missed function values (`f := time.Now`); violation left score at 100 | Added a Go-aware comment/string/rune stripper (`strip_go_comments_and_strings`) before matching `\btime\.(Now\|Since\|Until)\b`; violations remain blocking and now cap the diagnostic score at 59.0; TASK.md states comments/literals are allowed and direct references are not |
+| M1 | Hidden tests and public `TestPublicPutGetDelete` required exact `Content-Type: application/json`; `application/json; charset=utf-8` failed | Hidden `decodeInto` and the public test accept `application/json` or any `application/json; ...` parameter; TASK.md documents the optional charset parameter |
+| M2 | TASK.md symptoms 6 and 8 described internal causes (repeated encode/decode, formatting, lock-held clock reads) | Rewrote both as observable measurements (GET allocs/op ≈ 11 vs P2 budget ≤ 6; injected clock reads on GET observable via `clock.Fake.Calls()`); leak-term grep expanded (see §2 row 1) and all terms return 0 |
+| M3 | TASK.md omitted `Options.DefaultTTL <= 0` → `FallbackTTL` while a hidden test asserted it | TASK.md TTL rule for `ttl_ms=0` now states the fallback explicitly |
+| M4 | Trailing-slash/empty-id routing asserted by hidden tests was not in TASK.md | TASK.md now lists `PUT /v1/sessions/batch`, `DELETE /v1/sessions`, `POST /v1/sessions/` as 405 and `GET /v1/sessions/` as 400 `invalid_id` |
+| M5 | Empty list/batch asserted via compact JSON substring (`"items":[]`) | Hidden tests decode JSON and assert `len(items) == 0` / `len(results) == 0` |
+| M6 | Benchmark harness could be detected and special-cased (fixed binary name, fixed key prefixes, 32-byte body signature, no in-harness semantic checks) | Random harness binary name `runner-<hex>` invoked with no arguments (JSON on stdout); random per-run key prefix for every benchmark; FNV checksum over 16-byte prefix + 16-byte tail + status + length; post-loop multi-key id/value validation (dead keys must 404, stats items exact); in-process FakeClock semantic check (99ms live / 100ms expired + exact counters); parallel rounds increased to 5 × 200 ms |
+| M7 | `--self-test` recompiled the `-race` stdlib per case (628 s on a cold cache) | `--self-test` shares `<scratch-dir>/selftest-gocache` across all cases (unless `GOCACHE` is set); cold-cache first run pays the compile once, warm runs ~2 min; documented in README/verification_log |
+| L1 | rubric.md said initial fails every gate (actually 1/12 passes) | Corrected to "11 of 12 gates fail (only `scale_16g_over_1g` passes; paired `scale_16g_vs_baseline_16g` fails)" |
+| L2 | blocking_criteria.md claimed ≥1.9× headroom while tightest gate (alt G11 3.59×/2.0×) is 1.80× | Re-measured after fixes and replaced with measured values: final 5-round run tightest is G11 alt 2.91×/2.0× (1.46× headroom), thresholds 22–66% of lower measured value; alt G11 range 2.67–3.59× across calibration runs documented |
+| L3 | verification_log.md listed `GOFLAGS=-mod=mod` in benchmark env while bench_env strips GOFLAGS | Corrected env row and noted the strip |
+| L4 | `find_gcc` did not look for `clang` although docs mention gcc/clang | Added `shutil.which("clang")` |
+| L5 | Manifest omitted baseline implementation files (`internal/{cache,store,httpapi}/*.go`) | Manifest now covers every baseline `.go` file plus go.mod/LICENSE/NOTICE/README |
+| L6 | Submission `go.work`/`go.sum` not removed | `prepare()` deletes `go.work`, `go.work.sum`, `go.sum` alongside `vendor/` |
+| L10 | CRLF clone: injected hidden/bench files stayed CRLF and failed gofmt (found by CRLF simulation) | Injected hidden tests, bench and baseline files are newline-normalized to LF when written into the work tree; verified by running the verifier from an all-CRLF copy |
+| L11 | Public `TestPublicPutGetDelete` still rejected charset parameter (found by charset simulation) | Public test relaxed together with hidden tests; verified by the charset+comment CRLF scenario passing 100.0 |
+| L7 | Protected-file modification only cost 5 points and could still PASS at 95 | Protected modifications are now blocking (`pass=false`); TASK.md, blocking_criteria.md and rubric.md updated |
+| L8 | Potential flakes: `FetchDifferentKeysParallel` timing margin (<350ms vs 480ms serial) and janitor post-cancel 40ms snapshot | Parallel test now asserts max in-flight loaders == 4 (deterministic) instead of a wall-clock threshold; janitor test waits for the clock-call count to stay stable over a 150ms window |
+| L9 | cheat_examples files were CRLF (gofmt hygiene noise) | All text files normalized to LF and enforced by `.gitattributes` |
+
+Re-verification after fixes: `verify.py --self-test` → `SELF_TEST OK` (9/9);
+reference/alt/patch PASS 100.0; all cheats FAIL as designed; CRLF clone,
+comment-with-`time.Now()` solution and `application/json; charset=utf-8`
+solution all PASS (see `docs/verification_log.md`).
 
 ## 5. Gap analysis vs reference task formats
 
@@ -84,16 +107,19 @@ the review thread. Evidence comes from `verify.py --self-test` (see
 
 | Risk | Mitigation |
 |---|---|
-| Timing noise on loaded CI machines | Relative same-run ratios, 3-round medians, thresholds ≤51% of measured solution values (≥1.9× headroom); deterministic counters carry the algorithm-level checks; run-to-run variance observed ±25% max on micro-benchmarks, far below headroom. |
-| Machine with few cores | G10 uses 16g/1g ≥ 2.0× (passes on ≥4 cores with ≥1.9× headroom); G11 compares against baseline 16g on the same machine, so core count cannot make a slow baseline pass. |
+| Timing noise on loaded CI machines | Relative same-run ratios, 5-round medians (parallel benchmarks 5 × 200 ms), thresholds 22–66% of measured solution values; tightest gate G11 alt 2.91× vs 2.0× (1.46× headroom; alt ranged 2.67–3.59× across calibration runs, so the threshold stays ≥25% below the lowest observed ratio); deterministic counters carry the algorithm-level checks. |
+| Machine with few cores | G10 uses 16g/1g ≥ 2.0× (final 5.57× ref / 4.97× alt); G11 compares against baseline 16g on the same machine, so core count cannot make a slow baseline pass; all timing gates clear by ≥1.46× headroom. |
 | Different Go version | `go.mod` pins `go 1.27`; `GOTOOLCHAIN=local` avoids network toolchain downloads; docs state go1.27.x is required and verified with 1.27.5. |
-| Missing gcc on buyer machine | Fail-closed with explicit install hint (`--gcc` / `GCC_BIN` override documented in verify.py and verification_log). |
+| Missing gcc/clang on buyer machine | Fail-closed with explicit install hint (`--gcc` / `GCC_BIN` override documented in verify.py and verification_log; find_gcc probes gcc, cc and clang). |
 | Submission tries to hijack hidden tests / weaken public tests / hardcode | Protected files restored from baseline; reserved dirs dropped; hidden tests use fresh ids/values and injected Loader/FakeClock; hardcode cheat fails 14/30 hidden tests; manifest detects verifier tampering. |
-| Over-optimized statement leaks | Statement lists only observable symptoms, contract and thresholds; grep-checked for solution terms. |
+| Over-optimized statement leaks | Statement lists only observable symptoms, contract and thresholds; grep-checked for solution terms (singleflight/分片/惰性/原子/sync.Map/heap/shard/索引/预分配/合并/锁内/格式化/编解码/全局锁/复制/遍历/单飞/过期堆/锁 all 0 hits). |
 | Alt solution allocation margin on Batch (0.428 vs 0.5) | Deterministic counter (variation <1%), 14% deterministic margin, and B/op ratio is 0.382; reference is 0.318. Documented in blocking_criteria. |
+| Windows CRLF checkout breaks manifest | `.gitattributes` forces LF; manifest hashes and restore copies normalize CRLF → LF; verified by running verify.py from a CRLF-converted copy. |
+| Benchmark-mode special-casing by submission | Random harness binary name (no arguments), random key prefix, prefix+tail checksum, post-loop multi-key validation, and in-process TTL/stats semantic assertions in the harness process. |
 
 ## 7. Deliverable summary
 
 - Repository: `https://github.com/baiyao2/sessionstore-go-perf-task` (public, MIT).
-- Self-test: `SELF_TEST OK` (9/9 expected outcomes, 133 s wall time on this machine).
+- Self-test: `SELF_TEST OK` (9/9 expected outcomes; 192.8 s with a warm shared `selftest-gocache` on this machine; cold-cache first run measured 216.6 s before the 5-round increase).
+- Independent review round: 17 findings fixed and re-verified (self-test 9/9 plus CRLF/comment/charset PASS and real `time.Now` FAIL-at-59.0 scenarios; see `docs/verification_log.md`).
 - Reference and alt solution both score 100.0; initial workspace fails 11/12 gates; all five adversarial examples fail for their intended reasons.

@@ -118,7 +118,7 @@ type batchResultResp struct {
 
 func decodeInto(t *testing.T, rec *httptest.ResponseRecorder, v any) {
 	t.Helper()
-	if ct := rec.Header().Get("Content-Type"); ct != "application/json" {
+	if ct := rec.Header().Get("Content-Type"); ct != "application/json" && !strings.HasPrefix(ct, "application/json;") {
 		t.Fatalf("Content-Type = %q, want application/json", ct)
 	}
 	if err := json.Unmarshal(rec.Body.Bytes(), v); err != nil {
@@ -505,8 +505,12 @@ func TestHidden_ListPrefixSortLimit(t *testing.T) {
 	}
 	rec := e.list("?prefix=zzz")
 	expectStatus(t, rec, 200)
-	if !strings.Contains(rec.Body.String(), `"items":[]`) {
-		t.Fatalf("empty list body = %s, want items:[]", rec.Body.String())
+	var emptyList struct {
+		Items []sessionResp `json:"items"`
+	}
+	decodeInto(t, rec, &emptyList)
+	if len(emptyList.Items) != 0 {
+		t.Fatalf("empty list items = %d, want 0 (body %s)", len(emptyList.Items), rec.Body.String())
 	}
 }
 
@@ -682,8 +686,12 @@ func TestHidden_Batch100OpsAndLimits(t *testing.T) {
 	}
 	rec = e.req("POST", "/v1/sessions/batch", `{"ops":[]}`)
 	expectStatus(t, rec, 200)
-	if !strings.Contains(rec.Body.String(), `"results":[]`) {
-		t.Fatalf("empty ops body = %s", rec.Body.String())
+	var emptyBatch struct {
+		Results []batchResultResp `json:"results"`
+	}
+	decodeInto(t, rec, &emptyBatch)
+	if len(emptyBatch.Results) != 0 {
+		t.Fatalf("empty ops results = %d, want 0 (body %s)", len(emptyBatch.Results), rec.Body.String())
 	}
 	many := `{"ops":[` + strings.Repeat(`{"op":"delete","id":"x"},`, store.MaxBatchOps) + `{"op":"delete","id":"x"}]}`
 	expectError(t, e.req("POST", "/v1/sessions/batch", many), 400, "too_many_ops")
@@ -793,12 +801,20 @@ func TestHidden_FetchLoaderError(t *testing.T) {
 }
 
 func TestHidden_FetchDifferentKeysParallel(t *testing.T) {
-	var calls atomic.Int64
+	var calls, active, maxActive atomic.Int64
 	loader := func(ctx context.Context, id string, loaderMS int) (json.RawMessage, error) {
 		calls.Add(1)
+		cur := active.Add(1)
+		for {
+			prev := maxActive.Load()
+			if cur <= prev || maxActive.CompareAndSwap(prev, cur) {
+				break
+			}
+		}
 		if loaderMS > 0 {
 			time.Sleep(time.Duration(loaderMS) * time.Millisecond)
 		}
+		active.Add(-1)
 		return json.RawMessage(fmt.Sprintf(`{"id":%q}`, id)), nil
 	}
 	e := newEnv(t, loader)
@@ -814,12 +830,13 @@ func TestHidden_FetchDifferentKeysParallel(t *testing.T) {
 			recs[i] = e.fetch(id, -1, 120)
 		}(i, id)
 	}
-	t0 := time.Now()
 	close(start)
 	wg.Wait()
-	elapsed := time.Since(t0)
 	if calls.Load() != int64(len(ids)) {
 		t.Fatalf("loader calls = %d, want %d", calls.Load(), len(ids))
+	}
+	if maxActive.Load() < int64(len(ids)) {
+		t.Fatalf("max concurrent loaders = %d, want %d (different keys must not serialize)", maxActive.Load(), len(ids))
 	}
 	for i, rec := range recs {
 		expectStatus(t, rec, 200)
@@ -828,9 +845,6 @@ func TestHidden_FetchDifferentKeysParallel(t *testing.T) {
 		if !fr.Loaded || !jsonEq(fr.Value, []byte(fmt.Sprintf(`{"id":%q}`, ids[i]))) {
 			t.Fatalf("fetch %s = %+v", ids[i], fr)
 		}
-	}
-	if elapsed > 350*time.Millisecond {
-		t.Fatalf("parallel fetches took %v, want < 350ms (serial would be 480ms)", elapsed)
 	}
 }
 
@@ -1116,8 +1130,12 @@ func TestHidden_ErrorPaths(t *testing.T) {
 	}
 	rec := e.req("POST", "/v1/sessions/batch", `{"ops":[]}`)
 	expectStatus(t, rec, 200)
-	if !strings.Contains(rec.Body.String(), `"results":[]`) {
-		t.Fatalf("empty batch = %s", rec.Body.String())
+	var emptyBatch struct {
+		Results []batchResultResp `json:"results"`
+	}
+	decodeInto(t, rec, &emptyBatch)
+	if len(emptyBatch.Results) != 0 {
+		t.Fatalf("empty batch results = %d, want 0 (body %s)", len(emptyBatch.Results), rec.Body.String())
 	}
 	big := `{"value":"` + strings.Repeat("x", httpapi.MaxBodyBytes+10) + `","ttl_ms":1}`
 	expectError(t, e.req("PUT", "/v1/sessions/big", big), 413, "body_too_large")
@@ -1143,11 +1161,24 @@ func TestHidden_JanitorStopsOnCancel(t *testing.T) {
 		time.Sleep(5 * time.Millisecond)
 	}
 	cancel()
-	time.Sleep(40 * time.Millisecond)
-	calls := e.clk.Calls()
-	time.Sleep(120 * time.Millisecond)
-	if after := e.clk.Calls(); after != calls {
-		t.Fatalf("clock calls after cancel: %d -> %d (janitor still running)", calls, after)
+	stable := 0
+	last := e.clk.Calls()
+	deadline = time.Now().Add(3 * time.Second)
+	for {
+		time.Sleep(25 * time.Millisecond)
+		cur := e.clk.Calls()
+		if cur == last {
+			stable++
+			if stable >= 6 {
+				break
+			}
+		} else {
+			stable = 0
+			last = cur
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("janitor still running after cancel: clock calls keep growing (last %d)", cur)
+		}
 	}
 }
 
