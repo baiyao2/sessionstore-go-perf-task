@@ -194,6 +194,88 @@ def strip_go_comments_and_strings(src: str) -> str:
     return "".join(out)
 
 
+def strip_go_comments(src: str) -> str:
+    out = []
+    i = 0
+    n = len(src)
+    while i < n:
+        c = src[i]
+        if c == "/" and i + 1 < n and src[i + 1] == "/":
+            j = src.find("\n", i)
+            if j == -1:
+                break
+            out.append("\n")
+            i = j + 1
+        elif c == "/" and i + 1 < n and src[i + 1] == "*":
+            j = src.find("*/", i + 2)
+            if j == -1:
+                break
+            out.append("\n" * src.count("\n", i, j + 2))
+            i = j + 2
+        elif c == '"':
+            j = i + 1
+            while j < n:
+                if src[j] == "\\":
+                    j += 2
+                    continue
+                if src[j] == '"':
+                    j += 1
+                    break
+                j += 1
+            out.append(src[i:j])
+            i = j
+        elif c == "\x60":
+            j = src.find("\x60", i + 1)
+            if j == -1:
+                j = n - 1
+            out.append(src[i:j + 1])
+            i = j + 1
+        elif c == "'":
+            j = i + 1
+            while j < n:
+                if src[j] == "\\":
+                    j += 2
+                    continue
+                if src[j] == "'":
+                    j += 1
+                    break
+                j += 1
+            out.append(src[i:j])
+            i = j
+        else:
+            out.append(c)
+            i += 1
+    return "".join(out)
+
+
+def time_import_aliases(src: str):
+    cleaned = strip_go_comments(src)
+    aliases = set()
+    for m in re.finditer(r'(?:^|\n)\s*(?:import\s+)?(?:([A-Za-z_][A-Za-z0-9_]*|\.)\s+)?"time"\s*(?:\n|$)', cleaned):
+        aliases.add(m.group(1) or "time")
+    for m in re.finditer(r'import\s*\(\s*(?:([A-Za-z_][A-Za-z0-9_]*|\.)\s+)?"time"\s*\)', cleaned):
+        aliases.add(m.group(1) or "time")
+    return aliases
+
+
+def find_wall_clock_refs(txt: str):
+    code_only = strip_go_comments_and_strings(txt)
+    aliases = time_import_aliases(txt)
+    aliases.add("time")
+    patterns = []
+    for a in sorted(aliases):
+        if a == ".":
+            patterns.append(r"(?<![.\w])(Now|Since|Until)\s*\(")
+        else:
+            patterns.append(r"\b" + re.escape(a) + r"\s*\.\s*(Now|Since|Until)\b")
+    hits = []
+    for pat in patterns:
+        for m in re.finditer(pat, code_only):
+            hits.append((m.start(), m.group(0)))
+    hits.sort()
+    return hits
+
+
 def find_go(explicit=None):
     candidates = []
     if explicit:
@@ -429,6 +511,13 @@ def prepare(scratch: Path, submission):
     vb = work / "verifierbench"
     vb.mkdir(parents=True, exist_ok=True)
     (vb / "main.go").write_bytes(normalize_newlines(BENCH_SRC.read_bytes()))
+    bi = vb / "baselineimpl"
+    for pkg, fname in (("clock", "clock.go"), ("cache", "cache.go"), ("store", "store.go"), ("httpapi", "server.go")):
+        dst = bi / pkg
+        dst.mkdir(parents=True, exist_ok=True)
+        txt = normalize_newlines((BASELINE / "internal" / pkg / fname).read_bytes()).decode("utf-8")
+        txt = txt.replace('"sessionstore/internal/', '"sessionstore/verifierbench/baselineimpl/')
+        (dst / fname).write_text(txt, encoding="utf-8", newline="\n")
     vendor = work / "vendor"
     if vendor.exists():
         shutil.rmtree(vendor)
@@ -531,17 +620,6 @@ def run_harness(go_bin, work: Path, scratch: Path, env, name: str, timeout=180):
     return rep, ""
 
 
-def run_baseline_bench(go_bin, scratch: Path, env):
-    bw = scratch / "baseline-work"
-    if bw.exists():
-        shutil.rmtree(bw)
-    shutil.copytree(BASELINE, bw)
-    vb = bw / "verifierbench"
-    vb.mkdir(parents=True, exist_ok=True)
-    (vb / "main.go").write_bytes(normalize_newlines(BENCH_SRC.read_bytes()))
-    return run_harness(go_bin, bw, scratch, env, "baseline")
-
-
 def compute_gates(base_rep, sub_rep):
     gates = []
     if not base_rep or not sub_rep:
@@ -605,7 +683,7 @@ def compute_gates(base_rep, sub_rep):
     return gates
 
 
-def run_verify(go_bin, gcc_bin, scratch_root: Path, submission, baseline_bench=None, timeout=240, gocache=None):
+def run_verify(go_bin, gcc_bin, scratch_root: Path, submission, timeout=240, gocache=None):
     started = time.time()
     scratch = Path(tempfile.mkdtemp(prefix="sessionstore-verify-", dir=str(scratch_root)))
     try:
@@ -640,9 +718,9 @@ def run_verify(go_bin, gcc_bin, scratch_root: Path, submission, baseline_bench=N
                 continue
             txt = p.read_text(encoding="utf-8", errors="replace")
             code_only = strip_go_comments_and_strings(txt)
-            for m in re.finditer(r"\btime\.(Now|Since|Until)\b", code_only):
-                line_no = code_only.count("\n", 0, m.start()) + 1
-                time_now_violations.append(f"{rel}:{line_no}:{m.group(0)}")
+            for pos, ref in find_wall_clock_refs(txt):
+                line_no = code_only.count("\n", 0, pos) + 1
+                time_now_violations.append(f"{rel}:{line_no}:{ref}")
         # tests without race
         test_code, test_out, test_err, test_secs = run_cmd(
             [go_bin, "test", "-count=1", "-timeout", "120s", "-json", "./..."], work, env, timeout)
@@ -669,13 +747,12 @@ def run_verify(go_bin, gcc_bin, scratch_root: Path, submission, baseline_bench=N
             race_failed = sorted(t for t in HIDDEN_ALL + PUBLIC_ALL
                                  if race_results.get(t) not in ("pass", "skip"))
             race_all_ok = race_code == 0 and not race_detected and not race_failed
-        # benchmarks
-        if baseline_bench is None:
-            baseline_bench, base_err = run_baseline_bench(go_bin, scratch, env)
-        else:
-            base_err = ""
-        sub_bench, sub_err = run_harness(go_bin, work, scratch, env, "submission")
-        bench_ok = bool(baseline_bench and baseline_bench.get("ok") and sub_bench and sub_bench.get("ok"))
+        # benchmarks: baseline and submission are linked into one harness and
+        # measured in alternating rounds so machine load drift hits both equally.
+        comb_rep, base_err = run_harness(go_bin, work, scratch, env, "combined")
+        baseline_bench = {"ok": bool(comb_rep and comb_rep.get("ok")), "metrics": (comb_rep or {}).get("baseline_metrics", {})} if comb_rep else None
+        sub_bench = {"ok": bool(comb_rep and comb_rep.get("ok")), "metrics": (comb_rep or {}).get("metrics", {})} if comb_rep else None
+        bench_ok = bool(comb_rep and comb_rep.get("ok"))
         gates = compute_gates(baseline_bench, sub_bench)
         gates_ok = all(g["passed"] for g in gates) and bench_ok
         errors = []
@@ -683,8 +760,8 @@ def run_verify(go_bin, gcc_bin, scratch_root: Path, submission, baseline_bench=N
             errors.append("gcc not found: -race is required (fail-closed); install gcc/clang or pass --gcc")
         if base_err:
             errors.append(base_err)
-        if sub_err:
-            errors.append(sub_err)
+        if comb_rep and comb_rep.get("errors"):
+            errors.append("harness: " + "; ".join(str(x) for x in comb_rep["errors"][:3]))
         if not third_party_ok:
             errors.append("third-party imports not allowed: " + ", ".join(non_std[:5]))
         if time_now_violations:
@@ -803,18 +880,9 @@ def main():
     scratch_root.mkdir(parents=True, exist_ok=True)
 
     if args.self_test:
-        # Baseline benchmark is identical across cases; compute it once.
         # All cases share one GOCACHE so the -race stdlib is compiled only once.
         shared_gocache = os.environ.get("GOCACHE") or str(scratch_root / "selftest-gocache")
         Path(shared_gocache).mkdir(parents=True, exist_ok=True)
-        bscratch = Path(tempfile.mkdtemp(prefix="sessionstore-base-", dir=str(scratch_root)))
-        try:
-            env = make_env(bscratch, go_bin, gcc_bin, shared_gocache)
-            base_rep, base_err = run_baseline_bench(go_bin, bscratch, env)
-            if base_err:
-                print("baseline bench error:", base_err)
-        finally:
-            shutil.rmtree(bscratch, ignore_errors=True)
         cases = [
             ("initial workspace (expect FAIL)", BASELINE, False, True),
             ("no_opt single change (expect FAIL)", CHEATS / "no_opt", False, True),
@@ -829,7 +897,7 @@ def main():
         all_ok = True
         report = {}
         for label, sub, expect, require_semantic in cases:
-            res = run_verify(go_bin, gcc_bin, scratch_root, sub, baseline_bench=base_rep, gocache=shared_gocache)
+            res = run_verify(go_bin, gcc_bin, scratch_root, sub, gocache=shared_gocache)
             print_summary(label, res)
             report[label] = res
             if res["pass"] != expect:

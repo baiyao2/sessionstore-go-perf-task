@@ -69,9 +69,9 @@ test and gate passes.
 
 ## 4. Performance gates (12)
 
-Defined in `verify.py` `GATE_SPECS`; measured in the same run by the
-protected harness on baseline and submission (see
-`docs/blocking_criteria.md` for thresholds, measured values and margins):
+Defined in `verify.py` `GATE_SPECS`; measured in the same harness process
+with baseline and submission linked together and run in alternating rounds
+(see `docs/blocking_criteria.md` for thresholds, measured values and margins):
 
 1. `mixed_64g_speedup` ≥ 2.0× — 64 goroutines, 70% GET / 30% PUT, 10k keys, 5 × 200ms rounds.
 2. `get_hit_speedup` ≥ 2.0× — single GET hit latency vs baseline.
@@ -110,11 +110,13 @@ protected harness on baseline and submission (see
   code using a Go-aware comment/string stripper (comments and literals are
   ignored; real `time.Now`/`time.Since`/`time.Until` references, including
   function values, are caught), and requires -race to be enabled and clean.
-- The benchmark harness uses a random binary name (invoked with no arguments,
+- The benchmark harness links the protected baseline copy
+  (`verifierbench/baselineimpl`) with the submission and runs them in
+  alternating rounds, uses a random binary name (invoked with no arguments,
   JSON on stdout), a random per-run key prefix, prefix+tail FNV checksums
   (16+16 bytes + status + length), post-loop multi-key response validation and
-  in-process semantic assertions (TTL boundary + stats counters) so a
-  benchmark-mode special case cannot pass.
+  in-process semantic assertions (TTL boundary + stats counters) for both sides
+  so a benchmark-mode special case cannot pass.
 - Submissions may be a workspace tree or a unified diff (`--submission
   patch.diff`, or a directory containing `patch.diff`/`solution.diff`).
 - `.gitattributes` forces LF for all text files; manifest hashes are computed

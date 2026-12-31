@@ -21,7 +21,7 @@ the review thread. Evidence comes from `verify.py --self-test` (see
 |---|---|---|
 | 1 | Statement describes symptoms/contract only, no solution names; tested model receives only TASK.md + workspace/ | `task/TASK.md` grep for `singleflight`, `分片`, `惰性`, `原子`, `sync.Map`, `heap`, `shard`, `索引`, `预分配`, `合并`, `锁内`, `格式化`, `编解码`, `全局锁`, `复制`, `遍历`, `单飞`, `过期堆`, `锁` returns 0 hits after the review rewrite; symptoms are stated as observable measurements (e.g. GET allocs/op ≈ 11, injected clock reads via clock.Fake.Calls); anti-cheat boundary stated in README/rubric/review. |
 | 2 | Blocking correctness: public + hidden semantic tests all pass; `-race` full pass and fail-closed; concurrency invariants | 26 semantic hidden + 15 public pass on initial, reference, alt; `TestHidden_ConcurrentMixedWorkloadInvariants`, `ConcurrentExpiryNoStaleRead`, `ConcurrentFetchAndPutNoRace`, `FetchCoalescesConcurrentSameKey`; `verify.py` requires a C compiler (error if absent) and no `DATA RACE`; skip_lock cheat caught by `-race`. |
-| 3 | Performance verification: deterministic counters first; same-run relative speedup ≥2.0× with ≥25–30% margin; allocs/op or B/op down ≥50%; no absolute ns/op thresholds; per-case timeouts | Counters: loader calls == 1 (50→1), clock reads ≤4 (1000/2000→1), GET allocs ≤6 (11.0→0.01), alloc ratios 0.001–0.429; relative timing gates thresholds 22–66% of measured solution values (≥1.46× headroom; alt G11 2.91×/2.0×, and threshold stays ≥25% below the lowest observed alt G11 across calibration runs); no ns/op absolute thresholds; harness/subprocess timeouts (120–240 s) and fixed loop sizes. |
+| 3 | Performance verification: deterministic counters first; same-run relative speedup ≥2.0× with ≥25–30% margin; allocs/op or B/op down ≥50%; no absolute ns/op thresholds; per-case timeouts | Counters: loader calls == 1 (50→1), clock reads ≤4 (1000/2000→1), GET allocs ≤6 (11.0→0.01), alloc ratios 0.002–0.429; relative timing gates thresholds 0.2–62% of measured passing values (≥1.61× headroom; tightest G7 alt batch 3.22×/2.0×, G11 4.30–4.62× across ref/alt/patch); no ns/op absolute thresholds; harness/subprocess timeouts (120–240 s) and fixed loop sizes. |
 | 4 | Benchmark anti-cheat: checksum/sink in loops; protected harness; randomized/multi-key hidden workloads; bench separate from -race | `bench/main.go` records FNV-style signature of status/body prefix/length into checksum every op, validates JSON responses outside the timed loop, exits 2 if any checksum fails; harness + baseline injected from protected copies after overlay; 10k keys / 20k entries / seeded xorshift key choice in parallel loops; benchmarks run without `-race`; hidden tests use unique ids and random-ish values not present in public tests. |
 | 5 | Two correct implementations + adversarial examples (no-opt, skip-lock, skip-TTL, tamper tests, hardcode) | `solution/` (32 shards + per-shard expiry heaps + channel single-flight + fast batch parser + pooled streaming) and `verifier/alt_solution/` (sync.Map entries + 64 sharded indexed heaps + WaitGroup single-flight) both PASS; 5 cheats all FAIL as designed. |
 | 6 | Environment and reproducibility: Go 1.27, fixed GOMAXPROCS/GOGC; same-run comparison; measured table; go-cache license preserved with source commit | `verify.py` sets `GOMAXPROCS=min(NumCPU,16)`, `GOGC=100`, `GOTOOLCHAIN=local`; measured tables in `docs/verification_log.md`; `LICENSE`/`NOTICE` preserve go-cache copyright and commit; source_and_license lists every modification. |
@@ -45,7 +45,7 @@ the review thread. Evidence comes from `verify.py --self-test` (see
 4. **Scaling gate was machine-dependent** (fixed 4→32 ratio saturates on
    small machines): replaced with a paired gate (16g/1g ≥ 2.0× AND
    submission-16g / baseline-16g ≥ 2.0× under a 50/50 write mix) that both
-   solutions pass every timing gate with ≥1.46× headroom (tightest: alt G11 2.91×/2.0×) and the baseline fails.
+   solutions pass every timing gate with ≥1.61× headroom (tightest: alt G7 batch 3.22×/2.0×; G11 4.30–4.62×) and the baseline fails.
 5. **Stats/List clock-read tests originally used never-expire items**, so the
    baseline skipped `clock.Now` and passed; switched to finite-TTL items so
    the baseline reads the clock 1000/2000 times (reference/alt: 1).
@@ -75,9 +75,11 @@ All were fixed and re-verified before delivery:
 | M4 | Trailing-slash/empty-id routing asserted by hidden tests was not in TASK.md | TASK.md now lists `PUT /v1/sessions/batch`, `DELETE /v1/sessions`, `POST /v1/sessions/` as 405 and `GET /v1/sessions/` as 400 `invalid_id` |
 | M5 | Empty list/batch asserted via compact JSON substring (`"items":[]`) | Hidden tests decode JSON and assert `len(items) == 0` / `len(results) == 0` |
 | M6 | Benchmark harness could be detected and special-cased (fixed binary name, fixed key prefixes, 32-byte body signature, no in-harness semantic checks) | Random harness binary name `runner-<hex>` invoked with no arguments (JSON on stdout); random per-run key prefix for every benchmark; FNV checksum over 16-byte prefix + 16-byte tail + status + length; post-loop multi-key id/value validation (dead keys must 404, stats items exact); in-process FakeClock semantic check (99ms live / 100ms expired + exact counters); parallel rounds increased to 5 × 200 ms |
+| R2-1 (high) | Round-2 review: `patch_example.diff` (byte-identical to reference) failed G11 at 1.7167× in the reviewer's self-test; baseline and submission were measured in separate harness processes so machine load drifted between them (alt G11 2.4044× only 20% margin) | Linked the protected baseline copy into the same harness binary (`verifierbench/baselineimpl`) and run alternating baseline/submission rounds (order flips each round), median per side; G11 now 4.30–4.62× across reference/alt/patch; under an 8-worker CPU load test patch still passes 12/12 with G11 4.38× |
+| R2-2 (low) | Round-2 review: alias imports (`import t "time"; t.Now()`) or whitespace (`time . Now()`) could bypass the wall-clock scan | Wall-clock scan resolves `time` import aliases, dot imports and selector whitespace; unit cases cover default/alias/grouped/dot/spaces/function-value/method/comment/string |
 | M7 | `--self-test` recompiled the `-race` stdlib per case (628 s on a cold cache) | `--self-test` shares `<scratch-dir>/selftest-gocache` across all cases (unless `GOCACHE` is set); cold-cache first run pays the compile once, warm runs ~2 min; documented in README/verification_log |
 | L1 | rubric.md said initial fails every gate (actually 1/12 passes) | Corrected to "11 of 12 gates fail (only `scale_16g_over_1g` passes; paired `scale_16g_vs_baseline_16g` fails)" |
-| L2 | blocking_criteria.md claimed ≥1.9× headroom while tightest gate (alt G11 3.59×/2.0×) is 1.80× | Re-measured after fixes and replaced with measured values: final 5-round run tightest is G11 alt 2.91×/2.0× (1.46× headroom), thresholds 22–66% of lower measured value; alt G11 range 2.67–3.59× across calibration runs documented |
+| L2 | blocking_criteria.md claimed ≥1.9× headroom while tightest gate (alt G11 3.59×/2.0×) is 1.80× | Re-measured after fixes and replaced with measured values; after the round-2 interleaved harness the tightest timing gate is G7 alt 3.22×/2.0× (1.61× headroom), G11 is 4.30–4.62× across ref/alt/patch, thresholds 0.2–62% of the lower measured passing value |
 | L3 | verification_log.md listed `GOFLAGS=-mod=mod` in benchmark env while bench_env strips GOFLAGS | Corrected env row and noted the strip |
 | L4 | `find_gcc` did not look for `clang` although docs mention gcc/clang | Added `shutil.which("clang")` |
 | L5 | Manifest omitted baseline implementation files (`internal/{cache,store,httpapi}/*.go`) | Manifest now covers every baseline `.go` file plus go.mod/LICENSE/NOTICE/README |
@@ -88,10 +90,14 @@ All were fixed and re-verified before delivery:
 | L8 | Potential flakes: `FetchDifferentKeysParallel` timing margin (<350ms vs 480ms serial) and janitor post-cancel 40ms snapshot | Parallel test now asserts max in-flight loaders == 4 (deterministic) instead of a wall-clock threshold; janitor test waits for the clock-call count to stay stable over a 150ms window |
 | L9 | cheat_examples files were CRLF (gofmt hygiene noise) | All text files normalized to LF and enforced by `.gitattributes` |
 
-Re-verification after fixes: `verify.py --self-test` → `SELF_TEST OK` (9/9);
-reference/alt/patch PASS 100.0; all cheats FAIL as designed; CRLF clone,
+Re-verification after round-1 fixes: `verify.py --self-test` → `SELF_TEST OK`
+(9/9); reference/alt/patch PASS 100.0; all cheats FAIL as designed; CRLF clone,
 comment-with-`time.Now()` solution and `application/json; charset=utf-8`
-solution all PASS (see `docs/verification_log.md`).
+solution all PASS. After the round-2 findings, the interleaved combined
+harness and alias-aware scan were re-verified: `SELF_TEST OK` 9/9 with
+reference/alt/patch PASS 100.0 and G11 4.30–4.62×; 8-worker CPU-load test PASS
+with G11 4.38×; CRLF/comment/charset scenario PASS 100.0; real `time.Now`
+scenario FAIL with score capped at 59.0 (see `docs/verification_log.md`).
 
 ## 5. Gap analysis vs reference task formats
 
@@ -107,19 +113,19 @@ solution all PASS (see `docs/verification_log.md`).
 
 | Risk | Mitigation |
 |---|---|
-| Timing noise on loaded CI machines | Relative same-run ratios, 5-round medians (parallel benchmarks 5 × 200 ms), thresholds 22–66% of measured solution values; tightest gate G11 alt 2.91× vs 2.0× (1.46× headroom; alt ranged 2.67–3.59× across calibration runs, so the threshold stays ≥25% below the lowest observed ratio); deterministic counters carry the algorithm-level checks. |
-| Machine with few cores | G10 uses 16g/1g ≥ 2.0× (final 5.57× ref / 4.97× alt); G11 compares against baseline 16g on the same machine, so core count cannot make a slow baseline pass; all timing gates clear by ≥1.46× headroom. |
+| Timing noise on loaded CI machines | Baseline and submission are linked into one harness and measured in alternating rounds (order flips each round), so load drift hits both sides equally; 5 × 200 ms medians for parallel benchmarks; thresholds 0.2–62% of measured passing values (tightest G7 alt 3.22×/2.0×, 1.61× headroom; G11 4.30–4.62×); 8-worker CPU load test passed with G11 4.38×; deterministic counters carry the algorithm-level checks. |
+| Machine with few cores | G10 uses 16g/1g ≥ 2.0× (final 5.05× ref / 7.62× alt / 5.80× patch); G11 compares against baseline 16g in the same harness process, so core count cannot make a slow baseline pass; all timing gates clear by ≥1.61× headroom. |
 | Different Go version | `go.mod` pins `go 1.27`; `GOTOOLCHAIN=local` avoids network toolchain downloads; docs state go1.27.x is required and verified with 1.27.5. |
 | Missing gcc/clang on buyer machine | Fail-closed with explicit install hint (`--gcc` / `GCC_BIN` override documented in verify.py and verification_log; find_gcc probes gcc, cc and clang). |
 | Submission tries to hijack hidden tests / weaken public tests / hardcode | Protected files restored from baseline; reserved dirs dropped; hidden tests use fresh ids/values and injected Loader/FakeClock; hardcode cheat fails 14/30 hidden tests; manifest detects verifier tampering. |
 | Over-optimized statement leaks | Statement lists only observable symptoms, contract and thresholds; grep-checked for solution terms (singleflight/分片/惰性/原子/sync.Map/heap/shard/索引/预分配/合并/锁内/格式化/编解码/全局锁/复制/遍历/单飞/过期堆/锁 all 0 hits). |
 | Alt solution allocation margin on Batch (0.428 vs 0.5) | Deterministic counter (variation <1%), 14% deterministic margin, and B/op ratio is 0.382; reference is 0.318. Documented in blocking_criteria. |
 | Windows CRLF checkout breaks manifest | `.gitattributes` forces LF; manifest hashes and restore copies normalize CRLF → LF; verified by running verify.py from a CRLF-converted copy. |
-| Benchmark-mode special-casing by submission | Random harness binary name (no arguments), random key prefix, prefix+tail checksum, post-loop multi-key validation, and in-process TTL/stats semantic assertions in the harness process. |
+| Benchmark-mode special-casing by submission | Harness links the protected baseline copy alongside the submission, random binary name (no arguments), random key prefix, prefix+tail checksum, post-loop multi-key validation, and in-process TTL/stats semantic assertions for both sides. |
 
 ## 7. Deliverable summary
 
 - Repository: `https://github.com/baiyao2/sessionstore-go-perf-task` (public, MIT).
-- Self-test: `SELF_TEST OK` (9/9 expected outcomes; 192.8 s with a warm shared `selftest-gocache` on this machine; cold-cache first run measured 216.6 s before the 5-round increase).
-- Independent review round: 17 findings fixed and re-verified (self-test 9/9 plus CRLF/comment/charset PASS and real `time.Now` FAIL-at-59.0 scenarios; see `docs/verification_log.md`).
+- Self-test: `SELF_TEST OK` (9/9 expected outcomes; about 4.5 minutes with a warm shared `selftest-gocache` on this machine; each case builds and runs the combined interleaved harness).
+- Independent review rounds: 17 round-1 findings fixed and re-verified; round-2 finding (G11 flaky for patch_example.diff under load drift) fixed by linking baseline + submission into one interleaved harness, plus alias/dot-import wall-clock scan; re-verified with self-test 9/9, 8-worker CPU-load test (G11 4.38×), CRLF/comment/charset PASS and real `time.Now` FAIL-at-59.0 scenarios (see `docs/verification_log.md`).
 - Reference and alt solution both score 100.0; initial workspace fails 11/12 gates; all five adversarial examples fail for their intended reasons.

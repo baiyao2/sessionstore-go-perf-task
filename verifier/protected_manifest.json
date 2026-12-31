@@ -15,7 +15,7 @@
   "hidden_tests/hidden_test.go": "db3ff691ef274f146c2371aad4920329b5b9dc5d1eba01893f78412524e563c8",
   "hidden_tests/race_off.go": "29dd616be9db6dd938aee6f2fa0ee25584ffc86463739e5e982af085eecb06f3",
   "hidden_tests/race_on.go": "7a079131d2bc4304071fdb2d98b0fc63dd61a73811fb1a082e1b542e89ca44b8",
-  "bench/main.go": "5232686ef767f51577a16722024987a75cdff1d5946a2200d7c8fb42a313ed4e",
-  "verify.py": "6f54885184cc83e2489f1b023d03e5083450c3f0f9fe4e0c51f544e641e0914b"
+  "bench/main.go": "62e2094979c5bf98d7fd9b6714566569b7bcbf1e317ab24654d42e3a775dc00c",
+  "verify.py": "40f8ae09b0af162a2e73ccc33f606c73a38038da4134cc37ccf91533911318de"
  }
 }

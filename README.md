@@ -21,7 +21,7 @@ concurrency scaling, fetch coalescing and -race cleanliness.
 | `solution/` | Reference solution (sharded cache with per-shard expiry heaps, lazy expiry, per-key fetch coalescing, fast batch parser, streaming pooled responses, atomic counters). |
 | `verifier/verify.py` | One-command verifier: protected-file restore, hidden tests, public regression, vet/gofmt, -race fail-closed, same-run baseline vs submission benchmarks, anti-cheat checks, scoring. |
 | `verifier/hidden_tests/` | 30 acceptance tests (26 semantic + 4 deterministic performance counters). |
-| `verifier/bench/main.go` | Protected benchmark harness (random per-run keys, checksummed loops, adaptive iterations, median rounds — 3 sequential / 5 parallel — post-loop validation, in-process semantic checks, fixed GOMAXPROCS/GOGC). |
+| `verifier/bench/main.go` | Protected benchmark harness: links the protected baseline copy (`verifierbench/baselineimpl`) with the submission, runs alternating baseline/submission rounds (3 sequential / 5×200 ms parallel medians), random per-run keys, checksummed loops, post-loop validation, in-process semantic checks, fixed GOMAXPROCS/GOGC. |
 | `verifier/baseline/` | Protected copy of the initial workspace used for restoration and same-run baseline measurement. |
 | `verifier/alt_solution/` | Second correct implementation with a different architecture (sync.Map entries + 64 sharded indexed expiry heaps + WaitGroup single-flight). |
 | `verifier/cheat_examples/` | Five adversarial submissions: `no_opt`, `skip_lock`, `skip_ttl`, `tamper_tests`, `hardcode`. |
@@ -53,7 +53,7 @@ if none is found). No database, network, Docker or third-party Go module is
 required. `--self-test` shares one `selftest-gocache` under the scratch
 directory across all nine cases, so only the first run pays the one-time
 `-race` standard-library compile (set `GOCACHE` to reuse an existing cache).
-On an 8-core machine the warm-cache self-test takes about 3 minutes.
+On an 8-core machine the warm-cache self-test takes about 4.5 minutes.
 
 ## Anti-cheat boundary (what the tested model receives)
 
