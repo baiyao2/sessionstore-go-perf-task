@@ -1,0 +1,39 @@
+sessionstore-go-perf-task
+==========================
+
+This repository contains an original Go microservice ("sessionstore") built on
+top of a modified copy of the go-cache library.
+
+Third-party source
+------------------
+Project : github.com/patrickmn/go-cache
+URL     : https://github.com/patrickmn/go-cache
+License : MIT (see LICENSE)
+Commit  : 46f407853014144407b6c2ec7ccc76bf67958d93 (2019-10-04, "Fix incorrect
+          key in concurrent benchmarks")
+Files   : cache.go was adapted into workspace/internal/cache/cache.go (and is
+          further modified by the reference/alt solutions). sharded.go and
+          cache_test.go were not copied.
+
+Modifications to go-cache
+-------------------------
+- Stores []byte payloads instead of interface{} objects.
+- Uses an injected clock.Clock instead of calling time.Now directly.
+- Keeps a trimmed surface (Set/Get/Delete/Touch/Items/DeleteExpired) tailored
+  to the sessionstore service.
+- The initial workspace intentionally keeps a single global RWMutex, a
+  full-scan janitor and JSON payload round-trips; the reference solution
+  replaces these internals (see docs/source_and_license.md).
+
+Original work
+-------------
+All other code, tests, documentation, the verifier, hidden tests, benchmark
+harness, reference solution and alt_solution were written for this task and
+are released under the MIT License (see LICENSE). No production data,
+credentials or personal information are included.
+
+License coverage
+----------------
+The MIT License above covers use, copying, modification, distribution and
+sublicensing, including use for AI model training and evaluation, and permits
+rewriting and adaptation of the materials in this repository.

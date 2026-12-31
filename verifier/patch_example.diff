@@ -1,0 +1,1828 @@
+diff --git a/internal/cache/cache.go b/internal/cache/cache.go
+index b8513a1..231fab9 100644
+--- a/internal/cache/cache.go
++++ b/internal/cache/cache.go
+@@ -1,129 +1,335 @@
+-// Package cache is an in-memory TTL cache adapted from
++// Package cache is a sharded in-memory TTL cache adapted from
+ // github.com/patrickmn/go-cache (MIT License).
+ //
+ // Original copyright:
+ //
+ //	Copyright (c) 2012-2019 Patrick Mylund Nielsen and the go-cache contributors
+ //
+-// This file is a modified version of cache.go from go-cache commit
+-// 46f407853014144407b6c2ec7ccc76bf67958d93. Modifications:
+-//   - stores []byte payloads for the sessionstore service,
+-//   - uses an injected clock.Clock instead of calling time.Now directly,
+-//   - keeps a trimmed surface (Set/Get/Touch/Delete/Items/DeleteExpired),
+-//   - removes unused go-cache helpers (Add/Replace/Increment/Flush/...).
+-//
+-// See LICENSE and NOTICE at the repository root for the full license text and
+-// the list of modifications.
++// Reference-solution internals: the single global RWMutex and full-map
++// janitor from the initial workspace are replaced by 32 independently locked
++// shards, per-shard expiry heaps, lazy removal of expired entries on read
++// paths, and an atomic eviction counter. See LICENSE and NOTICE at the
++// repository root.
+ package cache
+ 
+ import (
++	"encoding/json"
++	"strings"
+ 	"sync"
++	"sync/atomic"
+ 	"time"
+ 
+ 	"sessionstore/internal/clock"
+ )
+ 
+-// Item is a single cached value with an optional expiration time.
+-type Item struct {
+-	Value     []byte
++const numShards = 32
++
++// Entry is the external view of a cached session.
++type Entry struct {
++	ID        string
++	Value     json.RawMessage
+ 	ExpiresAt time.Time
++	ExpStr    string
++}
++
++type entry struct {
++	Value     json.RawMessage
++	ExpiresAt time.Time
++	ExpStr    string
++	version   uint64
++}
++
++type heapItem struct {
++	expiresAt time.Time
++	id        string
++	version   uint64
++}
++
++type expHeap []heapItem
++
++func (h *expHeap) push(it heapItem) {
++	*h = append(*h, it)
++	i := len(*h) - 1
++	for i > 0 {
++		p := (i - 1) / 2
++		if !(*h)[i].expiresAt.Before((*h)[p].expiresAt) {
++			break
++		}
++		(*h)[i], (*h)[p] = (*h)[p], (*h)[i]
++		i = p
++	}
++}
++
++func (h *expHeap) siftDown(i int) {
++	n := len(*h)
++	for {
++		l := 2*i + 1
++		if l >= n {
++			return
++		}
++		m := l
++		if r := l + 1; r < n && (*h)[r].expiresAt.Before((*h)[l].expiresAt) {
++			m = r
++		}
++		if !(*h)[m].expiresAt.Before((*h)[i].expiresAt) {
++			return
++		}
++		(*h)[i], (*h)[m] = (*h)[m], (*h)[i]
++		i = m
++	}
+ }
+ 
+-// Expired reports whether the item has reached its expiration instant.
+-// An item is expired when now >= ExpiresAt. A zero ExpiresAt never expires.
+-func (it Item) Expired(clk clock.Clock) bool {
+-	if it.ExpiresAt.IsZero() {
+-		return false
++func (h *expHeap) pop() heapItem {
++	old := *h
++	top := old[0]
++	n := len(old) - 1
++	old[0] = old[n]
++	*h = old[:n]
++	if n > 0 {
++		h.siftDown(0)
+ 	}
+-	return !clk.Now().Before(it.ExpiresAt)
++	return top
+ }
+ 
+-// Cache is a key/value store with expiration, protected by one global lock.
++func (h *expHeap) init() {
++	for i := len(*h)/2 - 1; i >= 0; i-- {
++		h.siftDown(i)
++	}
++}
++
++type shard struct {
++	mu      sync.RWMutex
++	items   map[string]*entry
++	exp     expHeap
++	version uint64
++}
++
++func (s *shard) compact() {
++	h := make(expHeap, 0, len(s.items))
++	for id, e := range s.items {
++		if !e.ExpiresAt.IsZero() {
++			h = append(h, heapItem{expiresAt: e.ExpiresAt, id: id, version: e.version})
++		}
++	}
++	h.init()
++	s.exp = h
++}
++
++// Cache is a sharded TTL cache with per-shard expiry heaps.
+ type Cache struct {
+-	mu    sync.RWMutex
+-	items map[string]Item
+-	clock clock.Clock
++	clock     clock.Clock
++	shards    [numShards]shard
++	evictions atomic.Int64
+ }
+ 
+ // New returns an empty cache using clk for all expiration decisions.
+ func New(clk clock.Clock) *Cache {
+-	return &Cache{
+-		items: make(map[string]Item),
+-		clock: clk,
++	c := &Cache{clock: clk}
++	for i := range c.shards {
++		c.shards[i].items = make(map[string]*entry)
++		c.shards[i].exp = make(expHeap, 0, 16)
++	}
++	return c
++}
++
++func shardIndex(id string) int {
++	var h uint32 = 2166136261
++	for i := 0; i < len(id); i++ {
++		h ^= uint32(id[i])
++		h *= 16777619
+ 	}
++	return int(h & (numShards - 1))
+ }
+ 
+-// Set inserts or overwrites id. A zero expiresAt means the item never expires.
+-func (c *Cache) Set(id string, value []byte, expiresAt time.Time) {
+-	c.mu.Lock()
+-	c.items[id] = Item{Value: value, ExpiresAt: expiresAt}
+-	c.mu.Unlock()
++func expired(exp, now time.Time) bool {
++	return !exp.IsZero() && !now.Before(exp)
+ }
+ 
+-// Get returns the live item for id. Expired items are treated as missing.
+-func (c *Cache) Get(id string) (Item, bool) {
+-	c.mu.RLock()
+-	item, ok := c.items[id]
++// Get returns the live entry for id. Expired entries are removed lazily.
++func (c *Cache) Get(id string, now time.Time) (Entry, bool) {
++	s := &c.shards[shardIndex(id)]
++	s.mu.RLock()
++	e, ok := s.items[id]
+ 	if !ok {
+-		c.mu.RUnlock()
+-		return Item{}, false
++		s.mu.RUnlock()
++		return Entry{}, false
+ 	}
+-	if item.Expired(c.clock) {
+-		c.mu.RUnlock()
+-		return Item{}, false
++	if expired(e.ExpiresAt, now) {
++		s.mu.RUnlock()
++		s.mu.Lock()
++		e2, ok2 := s.items[id]
++		if !ok2 {
++			s.mu.Unlock()
++			return Entry{}, false
++		}
++		if expired(e2.ExpiresAt, now) {
++			delete(s.items, id)
++			c.evictions.Add(1)
++			s.mu.Unlock()
++			return Entry{}, false
++		}
++		out := Entry{ID: id, Value: e2.Value, ExpiresAt: e2.ExpiresAt, ExpStr: e2.ExpStr}
++		s.mu.Unlock()
++		return out, true
+ 	}
+-	c.mu.RUnlock()
+-	return item, true
++	out := Entry{ID: id, Value: e.Value, ExpiresAt: e.ExpiresAt, ExpStr: e.ExpStr}
++	s.mu.RUnlock()
++	return out, true
+ }
+ 
+-// TouchExpire updates the expiration of a live item. When rewrite is not nil
+-// it rebuilds the stored payload under the cache lock, so the payload's copy
+-// of the expiration stays in sync with the cache metadata.
+-func (c *Cache) TouchExpire(id string, expiresAt time.Time, rewrite func(old []byte, expiresAt time.Time) []byte) (Item, bool) {
+-	c.mu.Lock()
+-	defer c.mu.Unlock()
+-	item, ok := c.items[id]
+-	if !ok || item.Expired(c.clock) {
+-		return Item{}, false
++// Put inserts or overwrites an entry.
++func (c *Cache) Put(e Entry) {
++	s := &c.shards[shardIndex(e.ID)]
++	s.mu.Lock()
++	s.version++
++	ver := s.version
++	s.items[e.ID] = &entry{Value: e.Value, ExpiresAt: e.ExpiresAt, ExpStr: e.ExpStr, version: ver}
++	if !e.ExpiresAt.IsZero() {
++		s.exp.push(heapItem{expiresAt: e.ExpiresAt, id: e.ID, version: ver})
+ 	}
+-	item.ExpiresAt = expiresAt
+-	if rewrite != nil {
+-		item.Value = rewrite(item.Value, expiresAt)
++	if len(s.exp) > 2*len(s.items)+64 {
++		s.compact()
+ 	}
+-	c.items[id] = item
+-	return item, true
++	s.mu.Unlock()
+ }
+ 
+ // Delete removes id and reports whether it was present.
+ func (c *Cache) Delete(id string) bool {
+-	c.mu.Lock()
+-	_, ok := c.items[id]
+-	delete(c.items, id)
+-	c.mu.Unlock()
++	s := &c.shards[shardIndex(id)]
++	s.mu.Lock()
++	_, ok := s.items[id]
++	if ok {
++		delete(s.items, id)
++		if len(s.exp) > 2*len(s.items)+64 {
++			s.compact()
++		}
++	}
++	s.mu.Unlock()
+ 	return ok
+ }
+ 
+-// Items returns a copy of the entire map. Expired items are included.
+-func (c *Cache) Items() map[string]Item {
+-	c.mu.RLock()
+-	m := make(map[string]Item, len(c.items))
+-	for k, v := range c.items {
+-		m[k] = v
++// Touch updates the expiration of a live entry. Expired entries are removed
++// lazily and reported as missing.
++func (c *Cache) Touch(id string, now, expiresAt time.Time, expStr string) (Entry, bool) {
++	s := &c.shards[shardIndex(id)]
++	s.mu.Lock()
++	defer s.mu.Unlock()
++	e, ok := s.items[id]
++	if !ok {
++		return Entry{}, false
++	}
++	if expired(e.ExpiresAt, now) {
++		delete(s.items, id)
++		c.evictions.Add(1)
++		return Entry{}, false
+ 	}
+-	c.mu.RUnlock()
+-	return m
++	s.version++
++	e.ExpiresAt = expiresAt
++	e.ExpStr = expStr
++	e.version = s.version
++	if !expiresAt.IsZero() {
++		s.exp.push(heapItem{expiresAt: expiresAt, id: id, version: s.version})
++	}
++	if len(s.exp) > 2*len(s.items)+64 {
++		s.compact()
++	}
++	return Entry{ID: id, Value: e.Value, ExpiresAt: e.ExpiresAt, ExpStr: e.ExpStr}, true
+ }
+ 
+-// DeleteExpired removes every expired item and returns the number removed.
+-func (c *Cache) DeleteExpired() int {
+-	c.mu.Lock()
+-	defer c.mu.Unlock()
++// Sweep removes expired entries shard by shard and returns how many were
++// removed. Only one shard lock is held at a time.
++func (c *Cache) Sweep(now time.Time) int {
+ 	removed := 0
+-	for k, v := range c.items {
+-		if v.Expired(c.clock) {
+-			delete(c.items, k)
+-			removed++
++	for i := range c.shards {
++		s := &c.shards[i]
++		s.mu.Lock()
++		n := 0
++		for len(s.exp) > 0 {
++			top := s.exp[0]
++			if top.expiresAt.After(now) {
++				break
++			}
++			s.exp.pop()
++			e, ok := s.items[top.id]
++			if !ok || e.version != top.version {
++				continue
++			}
++			if e.ExpiresAt.After(now) {
++				continue
++			}
++			delete(s.items, top.id)
++			n++
++		}
++		if len(s.exp) > 2*len(s.items)+64 {
++			s.compact()
+ 		}
++		s.mu.Unlock()
++		removed += n
++	}
++	if removed > 0 {
++		c.evictions.Add(int64(removed))
+ 	}
+ 	return removed
+ }
++
++// Snapshot collects live entries matching prefix without holding more than
++// one shard lock at a time.
++func (c *Cache) Snapshot(prefix string, now time.Time) []Entry {
++	out := make([]Entry, 0, 64)
++	for i := range c.shards {
++		s := &c.shards[i]
++		s.mu.RLock()
++		for id, e := range s.items {
++			if expired(e.ExpiresAt, now) {
++				continue
++			}
++			if prefix != "" && !strings.HasPrefix(id, prefix) {
++				continue
++			}
++			out = append(out, Entry{ID: id, Value: e.Value, ExpiresAt: e.ExpiresAt, ExpStr: e.ExpStr})
++		}
++		s.mu.RUnlock()
++	}
++	return out
++}
++
++// Counts returns the number of live and stale entries without scanning every
++// entry: it only inspects the top of each shard's expiry heap.
++func (c *Cache) Counts(now time.Time) (live int, stale int) {
++	total := 0
++	staleTotal := 0
++	for i := range c.shards {
++		s := &c.shards[i]
++		s.mu.Lock()
++		var popped []heapItem
++		for len(s.exp) > 0 {
++			top := s.exp[0]
++			if top.expiresAt.After(now) {
++				break
++			}
++			s.exp.pop()
++			e, ok := s.items[top.id]
++			if !ok || e.version != top.version {
++				continue
++			}
++			if e.ExpiresAt.After(now) {
++				continue
++			}
++			popped = append(popped, top)
++			staleTotal++
++		}
++		for _, it := range popped {
++			s.exp.push(it)
++		}
++		total += len(s.items)
++		s.mu.Unlock()
++	}
++	live = total - staleTotal
++	if live < 0 {
++		live = 0
++	}
++	return live, staleTotal
++}
++
++// Evictions returns the cumulative number of expired entries removed.
++func (c *Cache) Evictions() int64 { return c.evictions.Load() }
+diff --git a/internal/httpapi/server.go b/internal/httpapi/server.go
+index 64ded98..b8533f1 100644
+--- a/internal/httpapi/server.go
++++ b/internal/httpapi/server.go
+@@ -1,4 +1,6 @@
+-// Package httpapi exposes the sessionstore HTTP API.
++// Package httpapi exposes the sessionstore HTTP API. This reference solution
++// uses a precompiled id check, pooled response buffers, streaming JSON output
++// and preformatted expires_at strings to keep the hot path allocation-free.
+ package httpapi
+ 
+ import (
+@@ -7,10 +9,9 @@ import (
+ 	"errors"
+ 	"io"
+ 	"net/http"
+-	"regexp"
+ 	"strconv"
+ 	"strings"
+-	"time"
++	"sync"
+ 
+ 	"sessionstore/internal/store"
+ )
+@@ -18,6 +19,24 @@ import (
+ // MaxBodyBytes is the largest accepted request body size in bytes.
+ const MaxBodyBytes = 64 * 1024
+ 
++var (
++	errInvalidBody      = []byte(`{"error":"invalid_body"}`)
++	errBodyTooLarge     = []byte(`{"error":"body_too_large"}`)
++	errInvalidID        = []byte(`{"error":"invalid_id"}`)
++	errInvalidTTL       = []byte(`{"error":"invalid_ttl"}`)
++	errInvalidValue     = []byte(`{"error":"invalid_value"}`)
++	errInvalidLoaderMS  = []byte(`{"error":"invalid_loader_ms"}`)
++	errInvalidLimit     = []byte(`{"error":"invalid_limit"}`)
++	errTooManyOps       = []byte(`{"error":"too_many_ops"}`)
++	errNotFound         = []byte(`{"error":"not_found"}`)
++	errMethodNotAllowed = []byte(`{"error":"method_not_allowed"}`)
++	errLoaderFailed     = []byte(`{"error":"loader_failed"}`)
++	errInternal         = []byte(`{"error":"internal_error"}`)
++	okBody              = []byte(`{"status":"ok"}`)
++	ctJSON              = []string{"application/json"}
++	bufPool             = sync.Pool{New: func() any { b := make([]byte, 0, 512); return &b }}
++)
++
+ // Server implements http.Handler for the sessionstore API.
+ type Server struct {
+ 	st *store.Store
+@@ -28,171 +47,199 @@ func New(st *store.Store) http.Handler {
+ 	return &Server{st: st}
+ }
+ 
+-var idPattern = regexp.MustCompile(`^[A-Za-z0-9._:-]{1,64}$`)
+-
+ func validID(id string) bool {
+-	return idPattern.MatchString(id)
++	if len(id) == 0 || len(id) > 64 {
++		return false
++	}
++	for i := 0; i < len(id); i++ {
++		c := id[i]
++		switch {
++		case c >= 'a' && c <= 'z':
++		case c >= 'A' && c <= 'Z':
++		case c >= '0' && c <= '9':
++		case c == '.' || c == '_' || c == ':' || c == '-':
++		default:
++			return false
++		}
++	}
++	return true
+ }
+ 
+-func formatExpires(exp time.Time) string {
+-	if exp.IsZero() {
+-		return ""
+-	}
+-	return exp.UTC().Format(time.RFC3339Nano)
++func writeBody(w http.ResponseWriter, status int, body []byte) {
++	w.Header()["Content-Type"] = ctJSON
++	w.WriteHeader(status)
++	w.Write(body)
+ }
+ 
+-func writeJSON(w http.ResponseWriter, status int, v any) {
+-	b, err := json.Marshal(v)
+-	if err != nil {
+-		http.Error(w, "internal error", http.StatusInternalServerError)
+-		return
+-	}
+-	w.Header().Set("Content-Type", "application/json")
++func writeStatic(w http.ResponseWriter, status int, body []byte) {
++	w.Header()["Content-Type"] = ctJSON
+ 	w.WriteHeader(status)
+-	w.Write(b)
++	w.Write(body)
+ }
+ 
+-func writeError(w http.ResponseWriter, status int, code string) {
+-	writeJSON(w, status, map[string]string{"error": code})
++func putBuf(bp *[]byte, b []byte) {
++	if cap(b) > 1<<20 {
++		*bp = make([]byte, 0, 512)
++	} else {
++		*bp = b
++	}
++	bufPool.Put(bp)
+ }
+ 
+ func writeStoreError(w http.ResponseWriter, err error) {
+ 	switch {
+ 	case errors.Is(err, store.ErrNotFound):
+-		writeError(w, 404, "not_found")
++		writeStatic(w, 404, errNotFound)
+ 	case errors.Is(err, store.ErrInvalidID):
+-		writeError(w, 400, "invalid_id")
++		writeStatic(w, 400, errInvalidID)
+ 	case errors.Is(err, store.ErrInvalidTTL):
+-		writeError(w, 400, "invalid_ttl")
++		writeStatic(w, 400, errInvalidTTL)
+ 	case errors.Is(err, store.ErrInvalidValue):
+-		writeError(w, 400, "invalid_value")
++		writeStatic(w, 400, errInvalidValue)
+ 	case errors.Is(err, store.ErrInvalidLoaderMS):
+-		writeError(w, 400, "invalid_loader_ms")
++		writeStatic(w, 400, errInvalidLoaderMS)
+ 	case errors.Is(err, store.ErrLoaderFailed):
+-		writeError(w, 502, "loader_failed")
++		writeStatic(w, 502, errLoaderFailed)
+ 	default:
+-		writeError(w, 500, "internal_error")
++		writeStatic(w, 500, errInternal)
+ 	}
+ }
+ 
+ func readBody(w http.ResponseWriter, r *http.Request) ([]byte, bool) {
+ 	body, err := io.ReadAll(io.LimitReader(r.Body, MaxBodyBytes+1))
+ 	if err != nil {
+-		writeError(w, 400, "invalid_body")
++		writeStatic(w, 400, errInvalidBody)
+ 		return nil, false
+ 	}
+ 	if len(body) > MaxBodyBytes {
+-		writeError(w, 413, "body_too_large")
++		writeStatic(w, 413, errBodyTooLarge)
+ 		return nil, false
+ 	}
+ 	return body, true
+ }
+ 
++func appendJSONString(b []byte, s string) []byte {
++	ok := true
++	for i := 0; i < len(s); i++ {
++		c := s[i]
++		if c < 0x20 || c == '"' || c == '\\' || c >= 0x7f {
++			ok = false
++			break
++		}
++	}
++	if ok {
++		b = append(b, '"')
++		b = append(b, s...)
++		b = append(b, '"')
++		return b
++	}
++	enc, _ := json.Marshal(s)
++	return append(b, enc...)
++}
++
+ // ServeHTTP routes requests to the sessionstore handlers.
+ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+ 	path := r.URL.Path
+-	if path == "/healthz" {
++	switch path {
++	case "/healthz":
+ 		if r.Method != http.MethodGet {
+-			writeError(w, 405, "method_not_allowed")
++			writeStatic(w, 405, errMethodNotAllowed)
+ 			return
+ 		}
+-		writeJSON(w, 200, struct {
+-			Status string `json:"status"`
+-		}{Status: "ok"})
++		writeStatic(w, 200, okBody)
+ 		return
+-	}
+-	if path == "/v1/stats" {
++	case "/v1/stats":
+ 		if r.Method != http.MethodGet {
+-			writeError(w, 405, "method_not_allowed")
++			writeStatic(w, 405, errMethodNotAllowed)
+ 			return
+ 		}
+ 		s.handleStats(w, r)
+ 		return
+-	}
+-	if path == "/v1/sessions" {
++	case "/v1/sessions":
+ 		if r.Method != http.MethodGet {
+-			writeError(w, 405, "method_not_allowed")
++			writeStatic(w, 405, errMethodNotAllowed)
+ 			return
+ 		}
+ 		s.handleList(w, r)
+ 		return
+-	}
+-	if path == "/v1/sessions/batch" {
++	case "/v1/sessions/batch":
+ 		if r.Method != http.MethodPost {
+-			writeError(w, 405, "method_not_allowed")
++			writeStatic(w, 405, errMethodNotAllowed)
+ 			return
+ 		}
+ 		s.handleBatch(w, r)
+ 		return
+ 	}
+-	if strings.HasPrefix(path, "/v1/sessions/") {
+-		rest := path[len("/v1/sessions/"):]
+-		parts := strings.Split(rest, "/")
+-		id := parts[0]
+-		if len(parts) == 1 {
+-			switch r.Method {
+-			case http.MethodGet:
+-				s.handleGet(w, r, id)
+-			case http.MethodPut:
+-				s.handlePut(w, r, id)
+-			case http.MethodDelete:
+-				s.handleDelete(w, r, id)
+-			default:
+-				writeError(w, 405, "method_not_allowed")
+-			}
+-			return
+-		}
+-		if len(parts) == 2 {
+-			switch parts[1] {
++	const prefix = "/v1/sessions/"
++	if strings.HasPrefix(path, prefix) {
++		rest := path[len(prefix):]
++		if idx := strings.IndexByte(rest, '/'); idx >= 0 {
++			id := rest[:idx]
++			tail := rest[idx+1:]
++			switch tail {
+ 			case "touch":
+ 				if r.Method != http.MethodPost {
+-					writeError(w, 405, "method_not_allowed")
++					writeStatic(w, 405, errMethodNotAllowed)
+ 					return
+ 				}
+ 				s.handleTouch(w, r, id)
+ 			case "fetch":
+ 				if r.Method != http.MethodPost {
+-					writeError(w, 405, "method_not_allowed")
++					writeStatic(w, 405, errMethodNotAllowed)
+ 					return
+ 				}
+ 				s.handleFetch(w, r, id)
+ 			default:
+-				writeError(w, 404, "not_found")
++				writeStatic(w, 404, errNotFound)
+ 			}
+ 			return
+ 		}
+-		writeError(w, 404, "not_found")
++		id := rest
++		switch r.Method {
++		case http.MethodGet:
++			s.handleGet(w, r, id)
++		case http.MethodPut:
++			s.handlePut(w, r, id)
++		case http.MethodDelete:
++			s.handleDelete(w, r, id)
++		default:
++			writeStatic(w, 405, errMethodNotAllowed)
++		}
+ 		return
+ 	}
+-	writeError(w, 404, "not_found")
++	writeStatic(w, 404, errNotFound)
+ }
+ 
+ func (s *Server) handleGet(w http.ResponseWriter, r *http.Request, id string) {
+ 	if !validID(id) {
+-		writeError(w, 400, "invalid_id")
++		writeStatic(w, 400, errInvalidID)
+ 		return
+ 	}
+-	sess, err := s.st.Get(id)
++	e, err := s.st.GetEntry(id)
+ 	if err != nil {
+-		writeStoreError(w, err)
++		if errors.Is(err, store.ErrNotFound) {
++			writeStatic(w, 404, errNotFound)
++			return
++		}
++		writeStatic(w, 400, errInvalidID)
+ 		return
+ 	}
+-	var sb strings.Builder
+-	sb.WriteString(`{"id":"`)
+-	sb.WriteString(id)
+-	sb.WriteString(`","value":`)
+-	sb.Write(sess.Value)
+-	sb.WriteString(`,"expires_at":"`)
+-	sb.WriteString(formatExpires(sess.ExpiresAt))
+-	sb.WriteString(`"}`)
+-	w.Header().Set("Content-Type", "application/json")
+-	w.WriteHeader(200)
+-	io.WriteString(w, sb.String())
++	bp := bufPool.Get().(*[]byte)
++	b := (*bp)[:0]
++	b = append(b, `{"id":"`...)
++	b = append(b, id...)
++	b = append(b, `","value":`...)
++	b = append(b, e.Value...)
++	b = append(b, `,"expires_at":"`...)
++	b = append(b, e.ExpiresAtStr...)
++	b = append(b, `"}`...)
++	writeBody(w, 200, b)
++	putBuf(bp, b)
+ }
+ 
+ func (s *Server) handlePut(w http.ResponseWriter, r *http.Request, id string) {
+ 	if !validID(id) {
+-		writeError(w, 400, "invalid_id")
++		writeStatic(w, 400, errInvalidID)
+ 		return
+ 	}
+ 	body, ok := readBody(w, r)
+@@ -204,23 +251,28 @@ func (s *Server) handlePut(w http.ResponseWriter, r *http.Request, id string) {
+ 		TTLMS int             `json:"ttl_ms"`
+ 	}
+ 	if err := json.Unmarshal(body, &req); err != nil {
+-		writeError(w, 400, "invalid_body")
++		writeStatic(w, 400, errInvalidBody)
+ 		return
+ 	}
+-	exp, err := s.st.Put(id, req.Value, req.TTLMS)
++	e, err := s.st.PutEntry(id, req.Value, req.TTLMS)
+ 	if err != nil {
+ 		writeStoreError(w, err)
+ 		return
+ 	}
+-	writeJSON(w, 200, struct {
+-		ID        string `json:"id"`
+-		ExpiresAt string `json:"expires_at"`
+-	}{ID: id, ExpiresAt: formatExpires(exp)})
++	bp := bufPool.Get().(*[]byte)
++	b := (*bp)[:0]
++	b = append(b, `{"id":"`...)
++	b = append(b, id...)
++	b = append(b, `","expires_at":"`...)
++	b = append(b, e.ExpiresAtStr...)
++	b = append(b, `"}`...)
++	writeBody(w, 200, b)
++	putBuf(bp, b)
+ }
+ 
+ func (s *Server) handleDelete(w http.ResponseWriter, r *http.Request, id string) {
+ 	if !validID(id) {
+-		writeError(w, 400, "invalid_id")
++		writeStatic(w, 400, errInvalidID)
+ 		return
+ 	}
+ 	if err := s.st.Delete(id); err != nil {
+@@ -232,7 +284,7 @@ func (s *Server) handleDelete(w http.ResponseWriter, r *http.Request, id string)
+ 
+ func (s *Server) handleTouch(w http.ResponseWriter, r *http.Request, id string) {
+ 	if !validID(id) {
+-		writeError(w, 400, "invalid_id")
++		writeStatic(w, 400, errInvalidID)
+ 		return
+ 	}
+ 	body, ok := readBody(w, r)
+@@ -246,23 +298,28 @@ func (s *Server) handleTouch(w http.ResponseWriter, r *http.Request, id string)
+ 		TTLMS int `json:"ttl_ms"`
+ 	}
+ 	if err := json.Unmarshal(body, &req); err != nil {
+-		writeError(w, 400, "invalid_body")
++		writeStatic(w, 400, errInvalidBody)
+ 		return
+ 	}
+-	exp, err := s.st.Touch(id, req.TTLMS)
++	e, err := s.st.TouchEntry(id, req.TTLMS)
+ 	if err != nil {
+ 		writeStoreError(w, err)
+ 		return
+ 	}
+-	writeJSON(w, 200, struct {
+-		ID        string `json:"id"`
+-		ExpiresAt string `json:"expires_at"`
+-	}{ID: id, ExpiresAt: formatExpires(exp)})
++	bp := bufPool.Get().(*[]byte)
++	b := (*bp)[:0]
++	b = append(b, `{"id":"`...)
++	b = append(b, id...)
++	b = append(b, `","expires_at":"`...)
++	b = append(b, e.ExpiresAtStr...)
++	b = append(b, `"}`...)
++	writeBody(w, 200, b)
++	putBuf(bp, b)
+ }
+ 
+ func (s *Server) handleFetch(w http.ResponseWriter, r *http.Request, id string) {
+ 	if !validID(id) {
+-		writeError(w, 400, "invalid_id")
++		writeStatic(w, 400, errInvalidID)
+ 		return
+ 	}
+ 	body, ok := readBody(w, r)
+@@ -277,19 +334,27 @@ func (s *Server) handleFetch(w http.ResponseWriter, r *http.Request, id string)
+ 		LoaderMS int `json:"loader_ms"`
+ 	}
+ 	if err := json.Unmarshal(body, &req); err != nil {
+-		writeError(w, 400, "invalid_body")
++		writeStatic(w, 400, errInvalidBody)
+ 		return
+ 	}
+-	sess, loaded, err := s.st.Fetch(r.Context(), id, req.TTLMS, req.LoaderMS)
++	e, loaded, err := s.st.FetchEntry(r.Context(), id, req.TTLMS, req.LoaderMS)
+ 	if err != nil {
+ 		writeStoreError(w, err)
+ 		return
+ 	}
+-	writeJSON(w, 200, struct {
+-		Value     json.RawMessage `json:"value"`
+-		Loaded    bool            `json:"loaded"`
+-		ExpiresAt string          `json:"expires_at"`
+-	}{Value: sess.Value, Loaded: loaded, ExpiresAt: formatExpires(sess.ExpiresAt)})
++	bp := bufPool.Get().(*[]byte)
++	b := (*bp)[:0]
++	b = append(b, `{"value":`...)
++	b = append(b, e.Value...)
++	if loaded {
++		b = append(b, `,"loaded":true,"expires_at":"`...)
++	} else {
++		b = append(b, `,"loaded":false,"expires_at":"`...)
++	}
++	b = append(b, e.ExpiresAtStr...)
++	b = append(b, `"}`...)
++	writeBody(w, 200, b)
++	putBuf(bp, b)
+ }
+ 
+ func (s *Server) handleBatch(w http.ResponseWriter, r *http.Request) {
+@@ -297,39 +362,57 @@ func (s *Server) handleBatch(w http.ResponseWriter, r *http.Request) {
+ 	if !ok {
+ 		return
+ 	}
+-	var req struct {
+-		Ops []store.BatchOp `json:"ops"`
+-	}
+-	if err := json.Unmarshal(body, &req); err != nil {
+-		writeError(w, 400, "invalid_body")
+-		return
+-	}
+-	if req.Ops == nil {
+-		writeError(w, 400, "invalid_body")
+-		return
++	ops, ok := parseBatchOps(body)
++	if !ok {
++		var req struct {
++			Ops []store.BatchOp `json:"ops"`
++		}
++		if err := json.Unmarshal(body, &req); err != nil {
++			writeStatic(w, 400, errInvalidBody)
++			return
++		}
++		if req.Ops == nil {
++			writeStatic(w, 400, errInvalidBody)
++			return
++		}
++		ops = req.Ops
+ 	}
+-	if len(req.Ops) > store.MaxBatchOps {
+-		writeError(w, 400, "too_many_ops")
++	if len(ops) > store.MaxBatchOps {
++		writeStatic(w, 400, errTooManyOps)
+ 		return
+ 	}
+-	results := s.st.ApplyBatch(req.Ops)
+-	var sb strings.Builder
+-	sb.WriteString(`{"results":[`)
+-	for i, res := range results {
++	results := s.st.ApplyBatch(ops)
++	bp := bufPool.Get().(*[]byte)
++	b := (*bp)[:0]
++	b = append(b, `{"results":[`...)
++	for i := range results {
+ 		if i > 0 {
+-			sb.WriteByte(',')
++			b = append(b, ',')
+ 		}
+-		b, err := json.Marshal(res)
+-		if err != nil {
+-			writeError(w, 500, "internal_error")
+-			return
++		res := &results[i]
++		b = append(b, `{"op":`...)
++		b = appendJSONString(b, res.Op)
++		b = append(b, `,"id":`...)
++		b = appendJSONString(b, res.ID)
++		if res.OK {
++			b = append(b, `,"ok":true`...)
++			if len(res.Value) > 0 {
++				b = append(b, `,"value":`...)
++				b = append(b, res.Value...)
++			}
++			if res.Op == "get" || res.Op == "set" {
++				b = append(b, `,"expires_at":`...)
++				b = appendJSONString(b, res.ExpiresAt)
++			}
++		} else {
++			b = append(b, `,"ok":false,"error":`...)
++			b = appendJSONString(b, res.Error)
+ 		}
+-		sb.Write(b)
++		b = append(b, '}')
+ 	}
+-	sb.WriteString(`]}`)
+-	w.Header().Set("Content-Type", "application/json")
+-	w.WriteHeader(200)
+-	io.WriteString(w, sb.String())
++	b = append(b, `]}`...)
++	writeBody(w, 200, b)
++	putBuf(bp, b)
+ }
+ 
+ func (s *Server) handleList(w http.ResponseWriter, r *http.Request) {
+@@ -339,26 +422,301 @@ func (s *Server) handleList(w http.ResponseWriter, r *http.Request) {
+ 	if ls := q.Get("limit"); ls != "" {
+ 		n, err := strconv.Atoi(ls)
+ 		if err != nil || n < 0 || n > store.MaxListLimit {
+-			writeError(w, 400, "invalid_limit")
++			writeStatic(w, 400, errInvalidLimit)
+ 			return
+ 		}
+ 		limit = n
+ 	}
+-	sessions := s.st.List(prefix, limit)
+-	type listItem struct {
+-		ID        string          `json:"id"`
+-		Value     json.RawMessage `json:"value"`
+-		ExpiresAt string          `json:"expires_at"`
++	entries := s.st.ListEntries(prefix, limit)
++	bp := bufPool.Get().(*[]byte)
++	b := (*bp)[:0]
++	b = append(b, `{"items":[`...)
++	for i := range entries {
++		if i > 0 {
++			b = append(b, ',')
++		}
++		e := &entries[i]
++		b = append(b, `{"id":"`...)
++		b = append(b, e.ID...)
++		b = append(b, `","value":`...)
++		b = append(b, e.Value...)
++		b = append(b, `,"expires_at":"`...)
++		b = append(b, e.ExpiresAtStr...)
++		b = append(b, `"}`...)
++	}
++	b = append(b, `]}`...)
++	writeBody(w, 200, b)
++	putBuf(bp, b)
++}
++
++func (s *Server) handleStats(w http.ResponseWriter, r *http.Request) {
++	st := s.st.Stats()
++	var stack [160]byte
++	b := stack[:0]
++	b = append(b, `{"items":`...)
++	b = strconv.AppendInt(b, int64(st.Items), 10)
++	b = append(b, `,"expired":`...)
++	b = strconv.AppendInt(b, int64(st.Expired), 10)
++	b = append(b, `,"evictions":`...)
++	b = strconv.AppendInt(b, st.Evictions, 10)
++	b = append(b, `,"gets":`...)
++	b = strconv.AppendInt(b, st.Gets, 10)
++	b = append(b, `,"sets":`...)
++	b = strconv.AppendInt(b, st.Sets, 10)
++	b = append(b, `,"hits":`...)
++	b = strconv.AppendInt(b, st.Hits, 10)
++	b = append(b, `,"misses":`...)
++	b = strconv.AppendInt(b, st.Misses, 10)
++	b = append(b, '}')
++	writeBody(w, 200, b)
++}
++
++// parseBatchOps is a fast path for the common {"ops":[{...}]} request shape.
++// It returns ok=false for malformed JSON or any shape it does not handle, in
++// which case the caller falls back to encoding/json for exact error behavior.
++func parseBatchOps(body []byte) ([]store.BatchOp, bool) {
++	if !json.Valid(body) {
++		return nil, false
++	}
++	i := skipWS(body, 0)
++	if i >= len(body) || body[i] != '{' {
++		return nil, false
+ 	}
+-	items := make([]listItem, 0, len(sessions))
+-	for _, sess := range sessions {
+-		items = append(items, listItem{ID: sess.ID, Value: sess.Value, ExpiresAt: formatExpires(sess.ExpiresAt)})
++	i = skipWS(body, i+1)
++	if i >= len(body) || body[i] != '"' {
++		return nil, false
++	}
++	key, next, ok := scanSimpleString(body, i)
++	if !ok || string(key) != "ops" {
++		return nil, false
++	}
++	i = skipWS(body, next)
++	if i >= len(body) || body[i] != ':' {
++		return nil, false
++	}
++	i = skipWS(body, i+1)
++	if i >= len(body) || body[i] != '[' {
++		return nil, false
++	}
++	i = skipWS(body, i+1)
++	ops := make([]store.BatchOp, 0, 16)
++	if i < len(body) && body[i] == ']' {
++		i = skipWS(body, i+1)
++		if i < len(body) && body[i] == '}' {
++			i = skipWS(body, i+1)
++			if i == len(body) {
++				return ops, true
++			}
++		}
++		return nil, false
++	}
++	for {
++		if i >= len(body) || body[i] != '{' {
++			return nil, false
++		}
++		i = skipWS(body, i+1)
++		var op store.BatchOp
++		if i < len(body) && body[i] != '}' {
++			for {
++				if i >= len(body) || body[i] != '"' {
++					return nil, false
++				}
++				k, next, ok := scanSimpleString(body, i)
++				if !ok {
++					return nil, false
++				}
++				i = skipWS(body, next)
++				if i >= len(body) || body[i] != ':' {
++					return nil, false
++				}
++				i = skipWS(body, i+1)
++				switch string(k) {
++				case "op":
++					if i >= len(body) || body[i] != '"' {
++						return nil, false
++					}
++					v, next, ok := scanSimpleString(body, i)
++					if !ok {
++						return nil, false
++					}
++					switch string(v) {
++					case "get":
++						op.Op = "get"
++					case "set":
++						op.Op = "set"
++					case "delete":
++						op.Op = "delete"
++					default:
++						op.Op = string(v)
++					}
++					i = next
++				case "id":
++					if i >= len(body) || body[i] != '"' {
++						return nil, false
++					}
++					v, next, ok := scanSimpleString(body, i)
++					if !ok {
++						return nil, false
++					}
++					op.ID = string(v)
++					i = next
++				case "ttl_ms":
++					n, next, ok := scanInt(body, i)
++					if !ok {
++						return nil, false
++					}
++					op.TTLMS = n
++					i = next
++				case "value":
++					end, ok := scanValue(body, i)
++					if !ok {
++						return nil, false
++					}
++					op.Value = append(json.RawMessage(nil), body[i:end]...)
++					i = end
++				default:
++					return nil, false
++				}
++				i = skipWS(body, i)
++				if i < len(body) && body[i] == ',' {
++					i = skipWS(body, i+1)
++					continue
++				}
++				if i < len(body) && body[i] == '}' {
++					break
++				}
++				return nil, false
++			}
++		}
++		ops = append(ops, op)
++		i = skipWS(body, i+1)
++		if i < len(body) && body[i] == ',' {
++			i = skipWS(body, i+1)
++			continue
++		}
++		if i < len(body) && body[i] == ']' {
++			i = skipWS(body, i+1)
++			if i < len(body) && body[i] == '}' {
++				i = skipWS(body, i+1)
++				if i == len(body) {
++					return ops, true
++				}
++			}
++			return nil, false
++		}
++		return nil, false
+ 	}
+-	writeJSON(w, 200, struct {
+-		Items []listItem `json:"items"`
+-	}{Items: items})
+ }
+ 
+-func (s *Server) handleStats(w http.ResponseWriter, r *http.Request) {
+-	writeJSON(w, 200, s.st.Stats())
++func skipWS(b []byte, i int) int {
++	for i < len(b) {
++		switch b[i] {
++		case ' ', '\t', '\n', '\r':
++			i++
++		default:
++			return i
++		}
++	}
++	return i
++}
++
++func scanSimpleString(b []byte, i int) ([]byte, int, bool) {
++	if i >= len(b) || b[i] != '"' {
++		return nil, i, false
++	}
++	start := i + 1
++	for j := start; j < len(b); j++ {
++		c := b[j]
++		if c == '"' {
++			return b[start:j], j + 1, true
++		}
++		if c == '\\' || c < 0x20 || c >= 0x80 {
++			return nil, i, false
++		}
++	}
++	return nil, i, false
++}
++
++func scanInt(b []byte, i int) (int, int, bool) {
++	start := i
++	neg := false
++	if i < len(b) && b[i] == '-' {
++		neg = true
++		i++
++	}
++	digits := i
++	val := 0
++	for i < len(b) && b[i] >= '0' && b[i] <= '9' {
++		val = val*10 + int(b[i]-'0')
++		if val > 1<<31 {
++			return 0, start, false
++		}
++		i++
++	}
++	if i == digits {
++		return 0, start, false
++	}
++	if neg {
++		val = -val
++	}
++	return val, i, true
++}
++
++func scanAnyString(b []byte, i int) (int, bool) {
++	if i >= len(b) || b[i] != '"' {
++		return i, false
++	}
++	for j := i + 1; j < len(b); j++ {
++		switch b[j] {
++		case '\\':
++			j++
++		case '"':
++			return j + 1, true
++		}
++	}
++	return i, false
++}
++
++// scanValue returns the end offset of the JSON value starting at i.
++func scanValue(b []byte, i int) (int, bool) {
++	if i >= len(b) {
++		return i, false
++	}
++	switch b[i] {
++	case '"':
++		return scanAnyString(b, i)
++	case '{', '[':
++		depth := 0
++		for j := i; j < len(b); j++ {
++			switch b[j] {
++			case '"':
++				next, ok := scanAnyString(b, j)
++				if !ok {
++					return i, false
++				}
++				j = next - 1
++			case '{', '[':
++				depth++
++			case '}', ']':
++				depth--
++				if depth == 0 {
++					return j + 1, true
++				}
++			}
++		}
++		return i, false
++	default:
++		j := i
++		for j < len(b) {
++			switch b[j] {
++			case ',', '}', ']', ' ', '\t', '\n', '\r':
++				if j == i {
++					return i, false
++				}
++				return j, true
++			}
++			j++
++		}
++		return i, false
++	}
+ }
+diff --git a/internal/store/store.go b/internal/store/store.go
+index 5e7a4ad..870af20 100644
+--- a/internal/store/store.go
++++ b/internal/store/store.go
+@@ -1,9 +1,8 @@
+ // Package store implements the session storage layer of the sessionstore
+-// microservice on top of the in-memory TTL cache in internal/cache.
+-//
+-// The exported API of this package is part of the task contract: the HTTP
+-// layer, the public tests and the acceptance verifier all rely on the
+-// signatures and semantics documented here and in task/TASK.md.
++// microservice. This reference solution stores structured entries directly in
++// the sharded cache (no JSON round-trip per operation), coalesces concurrent
++// fetches per key, and keeps exact statistics with atomic counters and a
++// heap-backed expiry index.
+ package store
+ 
+ import (
+@@ -11,7 +10,7 @@ import (
+ 	"encoding/json"
+ 	"errors"
+ 	"sort"
+-	"strings"
++	"sync"
+ 	"sync/atomic"
+ 	"time"
+ 
+@@ -32,29 +31,20 @@ var (
+ 
+ // Limits and defaults shared by the store and the HTTP layer.
+ const (
+-	// MaxTTLMS is the largest accepted ttl_ms value (10 years).
+-	MaxTTLMS = 315360000000
+-	// MaxLoaderMS is the largest accepted loader_ms value.
+-	MaxLoaderMS = 5000
+-	// MaxListLimit is the largest accepted limit query value.
++	MaxTTLMS     = 315360000000
++	MaxLoaderMS  = 5000
+ 	MaxListLimit = 10000
+-	// MaxBatchOps is the largest accepted number of operations in one batch.
+-	MaxBatchOps = 1000
+-	// FallbackTTL is used when Options.DefaultTTL is not positive.
+-	FallbackTTL = 60 * time.Second
++	MaxBatchOps  = 1000
++	FallbackTTL  = 60 * time.Second
+ )
+ 
+ // Loader simulates the backend that loads a session value on a cache miss.
+-// loaderMS is the simulated backend latency in milliseconds.
+ type Loader func(ctx context.Context, id string, loaderMS int) (json.RawMessage, error)
+ 
+ // Options configures a Store.
+ type Options struct {
+-	// DefaultTTL is used for ttl_ms == 0. Values <= 0 fall back to FallbackTTL.
+ 	DefaultTTL time.Duration
+-	// Loader is invoked by Fetch on a cache miss. It may be nil, in which case
+-	// Fetch fails with ErrLoaderFailed on a miss.
+-	Loader Loader
++	Loader     Loader
+ }
+ 
+ // Session is the external view of a stored session.
+@@ -64,6 +54,14 @@ type Session struct {
+ 	ExpiresAt time.Time
+ }
+ 
++// Entry additionally carries the preformatted expires_at string.
++type Entry struct {
++	ID           string
++	Value        json.RawMessage
++	ExpiresAt    time.Time
++	ExpiresAtStr string
++}
++
+ // Stats is the payload returned by GET /v1/stats.
+ type Stats struct {
+ 	Items     int   `json:"items"`
+@@ -93,10 +91,10 @@ type BatchResult struct {
+ 	ExpiresAt string          `json:"expires_at,omitempty"`
+ }
+ 
+-// record is the JSON payload stored inside cache.Item.Value.
+-type record struct {
+-	Value     json.RawMessage `json:"value"`
+-	ExpiresAt string          `json:"expires_at"`
++type flight struct {
++	done chan struct{}
++	sess Entry
++	err  error
+ }
+ 
+ // Store is the session storage engine.
+@@ -106,11 +104,13 @@ type Store struct {
+ 	loader     Loader
+ 	cache      *cache.Cache
+ 
+-	evictions int64
+-	gets      int64
+-	sets      int64
+-	hits      int64
+-	misses    int64
++	gets   atomic.Int64
++	sets   atomic.Int64
++	hits   atomic.Int64
++	misses atomic.Int64
++
++	flightMu sync.Mutex
++	flights  map[string]*flight
+ }
+ 
+ // New returns an empty Store using clk for all time decisions.
+@@ -127,11 +127,11 @@ func New(clk clock.Clock, opts Options) *Store {
+ 		defaultTTL: ttl,
+ 		loader:     opts.Loader,
+ 		cache:      cache.New(clk),
++		flights:    make(map[string]*flight),
+ 	}
+ }
+ 
+-// ValidID reports whether id is a syntactically valid session id:
+-// 1 to 64 characters from [A-Za-z0-9._:-].
++// ValidID reports whether id is a syntactically valid session id.
+ func ValidID(id string) bool {
+ 	if len(id) == 0 || len(id) > 64 {
+ 		return false
+@@ -159,14 +159,8 @@ func formatExpires(exp time.Time) string {
+ 	if exp.IsZero() {
+ 		return ""
+ 	}
+-	return exp.UTC().Format(time.RFC3339Nano)
+-}
+-
+-func parseExpires(s string) (time.Time, error) {
+-	if s == "" {
+-		return time.Time{}, nil
+-	}
+-	return time.Parse(time.RFC3339Nano, s)
++	var buf [40]byte
++	return string(exp.UTC().AppendFormat(buf[:0], time.RFC3339Nano))
+ }
+ 
+ func (s *Store) expiresAt(now time.Time, ttlMS int) time.Time {
+@@ -180,75 +174,67 @@ func (s *Store) expiresAt(now time.Time, ttlMS int) time.Time {
+ 	}
+ }
+ 
+-// Put stores value under id with the given TTL semantics:
+-// ttlMS == -1 never expires, ttlMS == 0 uses the default TTL, ttlMS > 0
+-// expires after ttlMS milliseconds. It counts one successful set.
+-func (s *Store) Put(id string, value json.RawMessage, ttlMS int) (time.Time, error) {
+-	exp, err := s.put(id, value, ttlMS)
+-	if err == nil {
+-		atomic.AddInt64(&s.sets, 1)
+-	}
+-	return exp, err
+-}
+-
+-func (s *Store) put(id string, value json.RawMessage, ttlMS int) (time.Time, error) {
++func (s *Store) putEntry(id string, value json.RawMessage, ttlMS int, now time.Time) (Entry, error) {
+ 	if !ValidID(id) {
+-		return time.Time{}, ErrInvalidID
++		return Entry{}, ErrInvalidID
+ 	}
+-	if len(value) == 0 {
+-		return time.Time{}, ErrInvalidValue
++	if len(value) == 0 || !json.Valid(value) {
++		return Entry{}, ErrInvalidValue
+ 	}
+ 	if !ValidTTL(ttlMS) {
+-		return time.Time{}, ErrInvalidTTL
++		return Entry{}, ErrInvalidTTL
+ 	}
+-	now := s.clock.Now()
+ 	exp := s.expiresAt(now, ttlMS)
+-	rec := record{Value: value, ExpiresAt: formatExpires(exp)}
+-	payload, err := json.Marshal(rec)
++	e := Entry{ID: id, Value: value, ExpiresAt: exp, ExpiresAtStr: formatExpires(exp)}
++	s.cache.Put(cache.Entry{ID: id, Value: value, ExpiresAt: exp, ExpStr: e.ExpiresAtStr})
++	return e, nil
++}
++
++// PutEntry stores value under id and returns the stored entry.
++func (s *Store) PutEntry(id string, value json.RawMessage, ttlMS int) (Entry, error) {
++	e, err := s.putEntry(id, value, ttlMS, s.clock.Now())
+ 	if err != nil {
+-		return time.Time{}, ErrInvalidValue
++		return Entry{}, err
+ 	}
+-	s.cache.Set(id, payload, exp)
+-	return exp, nil
++	s.sets.Add(1)
++	return e, nil
+ }
+ 
+-// Get returns the live session for id and counts one get (hit or miss).
+-func (s *Store) Get(id string) (Session, error) {
+-	if !ValidID(id) {
+-		return Session{}, ErrInvalidID
+-	}
+-	atomic.AddInt64(&s.gets, 1)
+-	sess, err := s.lookup(id)
++// Put stores value under id and returns its expiration time.
++func (s *Store) Put(id string, value json.RawMessage, ttlMS int) (time.Time, error) {
++	e, err := s.PutEntry(id, value, ttlMS)
+ 	if err != nil {
+-		if errors.Is(err, ErrNotFound) {
+-			atomic.AddInt64(&s.misses, 1)
+-		}
+-		return Session{}, err
++		return time.Time{}, err
+ 	}
+-	atomic.AddInt64(&s.hits, 1)
+-	return sess, nil
++	return e.ExpiresAt, nil
+ }
+ 
+-func (s *Store) lookup(id string) (Session, error) {
+-	item, ok := s.cache.Get(id)
+-	if !ok {
+-		return Session{}, ErrNotFound
++// GetEntry returns the live entry for id and counts one get.
++func (s *Store) GetEntry(id string) (Entry, error) {
++	if !ValidID(id) {
++		return Entry{}, ErrInvalidID
+ 	}
+-	var rec record
+-	if err := json.Unmarshal(item.Value, &rec); err != nil {
+-		return Session{}, ErrNotFound
++	now := s.clock.Now()
++	s.gets.Add(1)
++	ce, ok := s.cache.Get(id, now)
++	if !ok {
++		s.misses.Add(1)
++		return Entry{}, ErrNotFound
+ 	}
+-	exp, err := parseExpires(rec.ExpiresAt)
++	s.hits.Add(1)
++	return Entry{ID: id, Value: ce.Value, ExpiresAt: ce.ExpiresAt, ExpiresAtStr: ce.ExpStr}, nil
++}
++
++// Get returns the live session for id.
++func (s *Store) Get(id string) (Session, error) {
++	e, err := s.GetEntry(id)
+ 	if err != nil {
+-		return Session{}, ErrNotFound
+-	}
+-	if !exp.IsZero() && !s.clock.Now().Before(exp) {
+-		return Session{}, ErrNotFound
++		return Session{}, err
+ 	}
+-	return Session{ID: id, Value: rec.Value, ExpiresAt: exp}, nil
++	return Session{ID: e.ID, Value: e.Value, ExpiresAt: e.ExpiresAt}, nil
+ }
+ 
+-// Delete removes id. Deleting a missing id is not an error.
++// Delete removes id.
+ func (s *Store) Delete(id string) error {
+ 	if !ValidID(id) {
+ 		return ErrInvalidID
+@@ -257,129 +243,154 @@ func (s *Store) Delete(id string) error {
+ 	return nil
+ }
+ 
+-// Touch updates the expiration of a live session. Expired or missing sessions
+-// return ErrNotFound.
+-func (s *Store) Touch(id string, ttlMS int) (time.Time, error) {
++// TouchEntry updates the expiration of a live session.
++func (s *Store) TouchEntry(id string, ttlMS int) (Entry, error) {
+ 	if !ValidID(id) {
+-		return time.Time{}, ErrInvalidID
++		return Entry{}, ErrInvalidID
+ 	}
+ 	if !ValidTTL(ttlMS) {
+-		return time.Time{}, ErrInvalidTTL
++		return Entry{}, ErrInvalidTTL
+ 	}
+ 	now := s.clock.Now()
+ 	exp := s.expiresAt(now, ttlMS)
+ 	expStr := formatExpires(exp)
+-	_, ok := s.cache.TouchExpire(id, exp, func(old []byte, _ time.Time) []byte {
+-		var rec record
+-		if err := json.Unmarshal(old, &rec); err != nil {
+-			return nil
+-		}
+-		rec.ExpiresAt = expStr
+-		b, err := json.Marshal(rec)
+-		if err != nil {
+-			return nil
+-		}
+-		return b
+-	})
++	ce, ok := s.cache.Touch(id, now, exp, expStr)
+ 	if !ok {
+-		return time.Time{}, ErrNotFound
++		return Entry{}, ErrNotFound
+ 	}
+-	return exp, nil
++	return Entry{ID: id, Value: ce.Value, ExpiresAt: ce.ExpiresAt, ExpiresAtStr: ce.ExpStr}, nil
+ }
+ 
+-// Fetch returns the session for id, loading it through the injected Loader on
+-// a miss. The second result reports whether the value was loaded by this call.
+-func (s *Store) Fetch(ctx context.Context, id string, ttlMS, loaderMS int) (Session, bool, error) {
++// Touch updates the expiration of a live session and returns the new
++// expiration time.
++func (s *Store) Touch(id string, ttlMS int) (time.Time, error) {
++	e, err := s.TouchEntry(id, ttlMS)
++	if err != nil {
++		return time.Time{}, err
++	}
++	return e.ExpiresAt, nil
++}
++
++// FetchEntry returns the session for id, coalescing concurrent loads of the
++// same key so the loader runs once. The second result reports whether this
++// call performed the load.
++func (s *Store) FetchEntry(ctx context.Context, id string, ttlMS, loaderMS int) (Entry, bool, error) {
+ 	if !ValidID(id) {
+-		return Session{}, false, ErrInvalidID
++		return Entry{}, false, ErrInvalidID
+ 	}
+ 	if !ValidTTL(ttlMS) {
+-		return Session{}, false, ErrInvalidTTL
++		return Entry{}, false, ErrInvalidTTL
+ 	}
+ 	if loaderMS < 0 || loaderMS > MaxLoaderMS {
+-		return Session{}, false, ErrInvalidLoaderMS
++		return Entry{}, false, ErrInvalidLoaderMS
+ 	}
+-	if sess, err := s.lookup(id); err == nil {
+-		return sess, false, nil
++	now := s.clock.Now()
++	if ce, ok := s.cache.Get(id, now); ok {
++		return Entry{ID: id, Value: ce.Value, ExpiresAt: ce.ExpiresAt, ExpiresAtStr: ce.ExpStr}, false, nil
++	}
++	s.flightMu.Lock()
++	if f, ok := s.flights[id]; ok {
++		s.flightMu.Unlock()
++		select {
++		case <-f.done:
++			if f.err != nil {
++				return Entry{}, false, f.err
++			}
++			return f.sess, false, nil
++		case <-ctx.Done():
++			return Entry{}, false, ErrLoaderFailed
++		}
++	}
++	f := &flight{done: make(chan struct{})}
++	s.flights[id] = f
++	s.flightMu.Unlock()
++
++	e, err := s.load(ctx, id, ttlMS, loaderMS)
++	f.sess = e
++	f.err = err
++	s.flightMu.Lock()
++	delete(s.flights, id)
++	s.flightMu.Unlock()
++	close(f.done)
++	if err != nil {
++		return Entry{}, false, err
++	}
++	return e, true, nil
++}
++
++// Fetch returns the session for id, loading it on a miss.
++func (s *Store) Fetch(ctx context.Context, id string, ttlMS, loaderMS int) (Session, bool, error) {
++	e, loaded, err := s.FetchEntry(ctx, id, ttlMS, loaderMS)
++	if err != nil {
++		return Session{}, loaded, err
+ 	}
++	return Session{ID: e.ID, Value: e.Value, ExpiresAt: e.ExpiresAt}, loaded, nil
++}
++
++func (s *Store) load(ctx context.Context, id string, ttlMS, loaderMS int) (Entry, error) {
+ 	if s.loader == nil {
+-		return Session{}, false, ErrLoaderFailed
++		return Entry{}, ErrLoaderFailed
+ 	}
+ 	val, err := s.loader(ctx, id, loaderMS)
+ 	if err != nil {
+-		return Session{}, false, ErrLoaderFailed
++		return Entry{}, ErrLoaderFailed
+ 	}
+-	exp, err := s.put(id, val, ttlMS)
+-	if err != nil {
+-		return Session{}, false, err
++	if len(val) == 0 || !json.Valid(val) {
++		return Entry{}, ErrInvalidValue
+ 	}
+-	return Session{ID: id, Value: val, ExpiresAt: exp}, true, nil
++	now := s.clock.Now()
++	exp := s.expiresAt(now, ttlMS)
++	e := Entry{ID: id, Value: val, ExpiresAt: exp, ExpiresAtStr: formatExpires(exp)}
++	s.cache.Put(cache.Entry{ID: id, Value: val, ExpiresAt: exp, ExpStr: e.ExpiresAtStr})
++	return e, nil
+ }
+ 
+-// List returns live sessions whose id starts with prefix, sorted by id
+-// ascending. limit == 0 returns all matches; limit > 0 caps the result.
+-func (s *Store) List(prefix string, limit int) []Session {
+-	items := s.cache.Items()
+-	out := make([]Session, 0, len(items))
+-	for id, item := range items {
+-		if !strings.HasPrefix(id, prefix) {
+-			continue
+-		}
+-		if item.Expired(s.clock) {
+-			continue
+-		}
+-		var rec record
+-		if err := json.Unmarshal(item.Value, &rec); err != nil {
+-			continue
+-		}
+-		exp, err := parseExpires(rec.ExpiresAt)
+-		if err != nil {
+-			continue
+-		}
+-		out = append(out, Session{ID: id, Value: rec.Value, ExpiresAt: exp})
++// ListEntries returns live entries matching prefix sorted by id.
++func (s *Store) ListEntries(prefix string, limit int) []Entry {
++	now := s.clock.Now()
++	entries := s.cache.Snapshot(prefix, now)
++	sort.Slice(entries, func(i, j int) bool { return entries[i].ID < entries[j].ID })
++	if limit > 0 && len(entries) > limit {
++		entries = entries[:limit]
+ 	}
+-	sort.Slice(out, func(i, j int) bool { return out[i].ID < out[j].ID })
+-	if limit > 0 && len(out) > limit {
+-		out = out[:limit]
++	out := make([]Entry, len(entries))
++	for i := range entries {
++		out[i] = Entry{ID: entries[i].ID, Value: entries[i].Value, ExpiresAt: entries[i].ExpiresAt, ExpiresAtStr: entries[i].ExpStr}
+ 	}
+ 	return out
+ }
+ 
+-// Stats returns the current statistics snapshot. See task/TASK.md for the
+-// exact definition of every counter.
+-func (s *Store) Stats() Stats {
+-	items := s.cache.Items()
+-	live, stale := 0, 0
+-	for _, item := range items {
+-		if item.Expired(s.clock) {
+-			stale++
+-		} else {
+-			live++
+-		}
++// List returns live sessions matching prefix sorted by id.
++func (s *Store) List(prefix string, limit int) []Session {
++	entries := s.ListEntries(prefix, limit)
++	out := make([]Session, len(entries))
++	for i := range entries {
++		out[i] = Session{ID: entries[i].ID, Value: entries[i].Value, ExpiresAt: entries[i].ExpiresAt}
+ 	}
++	return out
++}
++
++// Stats returns the current statistics snapshot.
++func (s *Store) Stats() Stats {
++	now := s.clock.Now()
++	live, stale := s.cache.Counts(now)
+ 	return Stats{
+ 		Items:     live,
+ 		Expired:   stale,
+-		Evictions: atomic.LoadInt64(&s.evictions),
+-		Gets:      atomic.LoadInt64(&s.gets),
+-		Sets:      atomic.LoadInt64(&s.sets),
+-		Hits:      atomic.LoadInt64(&s.hits),
+-		Misses:    atomic.LoadInt64(&s.misses),
++		Evictions: s.cache.Evictions(),
++		Gets:      s.gets.Load(),
++		Sets:      s.sets.Load(),
++		Hits:      s.hits.Load(),
++		Misses:    s.misses.Load(),
+ 	}
+ }
+ 
+-// Sweep removes all expired sessions in one pass and returns how many were
+-// removed.
++// Sweep removes all expired sessions.
+ func (s *Store) Sweep() int {
+-	n := s.cache.DeleteExpired()
+-	if n > 0 {
+-		atomic.AddInt64(&s.evictions, int64(n))
+-	}
+-	return n
++	return s.cache.Sweep(s.clock.Now())
+ }
+ 
+ // StartJanitor runs Sweep every interval until ctx is canceled.
+-// A non-positive interval uses one second.
+ func (s *Store) StartJanitor(ctx context.Context, interval time.Duration) {
+ 	if interval <= 0 {
+ 		interval = time.Second
+@@ -398,17 +409,18 @@ func (s *Store) StartJanitor(ctx context.Context, interval time.Duration) {
+ 	}()
+ }
+ 
+-// ApplyBatch executes ops in order and returns one result per operation.
+-// Batch operations do not change the gets/hits/misses/sets counters.
++// ApplyBatch executes ops in order with one clock read and one cache lookup
++// per operation; batch operations do not change the HTTP get/set counters.
+ func (s *Store) ApplyBatch(ops []BatchOp) []BatchResult {
++	now := s.clock.Now()
+ 	results := make([]BatchResult, len(ops))
+-	for i, op := range ops {
+-		results[i] = s.applyOne(op)
++	for i := range ops {
++		results[i] = s.applyOne(ops[i], now)
+ 	}
+ 	return results
+ }
+ 
+-func (s *Store) applyOne(op BatchOp) BatchResult {
++func (s *Store) applyOne(op BatchOp, now time.Time) BatchResult {
+ 	res := BatchResult{Op: op.Op, ID: op.ID}
+ 	switch op.Op {
+ 	case "get":
+@@ -416,27 +428,38 @@ func (s *Store) applyOne(op BatchOp) BatchResult {
+ 			res.Error = "invalid_id"
+ 			return res
+ 		}
+-		sess, err := s.lookup(op.ID)
+-		if err != nil {
++		ce, ok := s.cache.Get(op.ID, now)
++		if !ok {
+ 			res.Error = "not_found"
+ 			return res
+ 		}
+ 		res.OK = true
+-		res.Value = sess.Value
+-		res.ExpiresAt = formatExpires(sess.ExpiresAt)
++		res.Value = ce.Value
++		res.ExpiresAt = ce.ExpStr
+ 	case "set":
+-		exp, err := s.put(op.ID, op.Value, op.TTLMS)
+-		if err != nil {
+-			res.Error = err.Error()
++		if !ValidID(op.ID) {
++			res.Error = "invalid_id"
+ 			return res
+ 		}
++		if len(op.Value) == 0 || !json.Valid(op.Value) {
++			res.Error = "invalid_value"
++			return res
++		}
++		if !ValidTTL(op.TTLMS) {
++			res.Error = "invalid_ttl"
++			return res
++		}
++		exp := s.expiresAt(now, op.TTLMS)
++		expStr := formatExpires(exp)
++		s.cache.Put(cache.Entry{ID: op.ID, Value: op.Value, ExpiresAt: exp, ExpStr: expStr})
+ 		res.OK = true
+-		res.ExpiresAt = formatExpires(exp)
++		res.ExpiresAt = expStr
+ 	case "delete":
+-		if err := s.Delete(op.ID); err != nil {
++		if !ValidID(op.ID) {
+ 			res.Error = "invalid_id"
+ 			return res
+ 		}
++		s.cache.Delete(op.ID)
+ 		res.OK = true
+ 	default:
+ 		res.Error = "invalid_op"

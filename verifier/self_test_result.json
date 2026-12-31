@@ -1,0 +1,3863 @@
+{
+ "initial workspace (expect FAIL)": {
+  "pass": false,
+  "score": 69.1,
+  "error": "",
+  "vet_ok": true,
+  "vet_output": "",
+  "gofmt_ok": true,
+  "gofmt_output": "",
+  "third_party_ok": true,
+  "third_party_imports": [],
+  "time_now_violations": [],
+  "protected_modified": [],
+  "reserved_ignored": [],
+  "build_failed": false,
+  "hidden_semantic_passed": 26,
+  "hidden_semantic_total": 26,
+  "hidden_perf_passed": 0,
+  "hidden_perf_total": 4,
+  "hidden_passed": 26,
+  "hidden_total": 30,
+  "public_passed": 15,
+  "public_total": 15,
+  "hidden": {
+   "TestHidden_PutGetRoundTrip": "pass",
+   "TestHidden_TTLBoundaryExact": "pass",
+   "TestHidden_NeverExpireTTLMinusOne": "pass",
+   "TestHidden_DefaultTTLWhenZero": "pass",
+   "TestHidden_TouchExtendsAndShrinks": "pass",
+   "TestHidden_ExpiredGetReturns404AndCountsMiss": "pass",
+   "TestHidden_DeleteIdempotent": "pass",
+   "TestHidden_PutOverwriteResetsValueAndTTL": "pass",
+   "TestHidden_StatsCountersExact": "pass",
+   "TestHidden_StatsExpiredAndEvictionsAfterSweep": "pass",
+   "TestHidden_ListPrefixSortLimit": "pass",
+   "TestHidden_BatchSequentialSemantics": "pass",
+   "TestHidden_BatchPartialFailures": "pass",
+   "TestHidden_Batch100OpsAndLimits": "pass",
+   "TestHidden_FetchMissLoadsOnceAndCaches": "pass",
+   "TestHidden_FetchExpiredTriggersReload": "pass",
+   "TestHidden_FetchLoaderError": "pass",
+   "TestHidden_FetchDifferentKeysParallel": "pass",
+   "TestHidden_FetchDoesNotChangeGetStats": "pass",
+   "TestHidden_ConcurrentMixedWorkloadInvariants": "pass",
+   "TestHidden_ConcurrentExpiryNoStaleRead": "pass",
+   "TestHidden_ConcurrentFetchAndPutNoRace": "pass",
+   "TestHidden_ErrorPaths": "pass",
+   "TestHidden_JanitorStopsOnCancel": "pass",
+   "TestHidden_SweepRemovesExpiredAndKeepsLive": "pass",
+   "TestHidden_StatsAfterGetExpiredAndSweepConverges": "pass",
+   "TestHidden_FetchCoalescesConcurrentSameKey": "fail",
+   "TestHidden_GetAllocBudget": "fail",
+   "TestHidden_ListClockCallsBounded": "fail",
+   "TestHidden_StatsClockCallsBounded": "fail"
+  },
+  "public": {
+   "TestPublicStore_ClockBoundary": "pass",
+   "TestPublicStore_SweepAndStats": "pass",
+   "TestPublicStore_ExportedAPI": "pass",
+   "TestPublicStore_ApplyBatch": "pass",
+   "TestPublicStore_FetchWithLoader": "pass",
+   "TestPublicHealthz": "pass",
+   "TestPublicPutGetDelete": "pass",
+   "TestPublicTTLAndTouch": "pass",
+   "TestPublicNeverExpireAndDefaultTTL": "pass",
+   "TestPublicBatchBasics": "pass",
+   "TestPublicListPrefixSortLimit": "pass",
+   "TestPublicStatsBasic": "pass",
+   "TestPublicFetchLoadsAndCaches": "pass",
+   "TestPublicErrorCodes": "pass",
+   "TestPublicConcurrentSmoke": "pass"
+  },
+  "failed_tests": [
+   "TestHidden_FetchCoalescesConcurrentSameKey",
+   "TestHidden_GetAllocBudget",
+   "TestHidden_ListClockCallsBounded",
+   "TestHidden_StatsClockCallsBounded"
+  ],
+  "race_enabled": true,
+  "race_detected": false,
+  "race_all_ok": false,
+  "race_failed": [
+   "TestHidden_FetchCoalescesConcurrentSameKey",
+   "TestHidden_ListClockCallsBounded",
+   "TestHidden_StatsClockCallsBounded"
+  ],
+  "race_seconds": 4.0,
+  "bench_ok": true,
+  "gates": [
+   {
+    "name": "mixed_64g_speedup",
+    "actual": 1.0905,
+    "op": ">=",
+    "threshold": 2.0,
+    "passed": false,
+    "desc": "mixed 64-goroutine throughput vs baseline"
+   },
+   {
+    "name": "get_hit_speedup",
+    "actual": 0.9971,
+    "op": ">=",
+    "threshold": 2.0,
+    "passed": false,
+    "desc": "GET hit latency speedup vs baseline"
+   },
+   {
+    "name": "get_hit_allocs_ratio",
+    "actual": 1.0027,
+    "op": "<=",
+    "threshold": 0.5,
+    "passed": false,
+    "desc": "GET hit allocs/op ratio vs baseline"
+   },
+   {
+    "name": "get_hit_allocs_abs",
+    "actual": 11.05,
+    "op": "<=",
+    "threshold": 6.0,
+    "passed": false,
+    "desc": "GET hit allocs/op absolute budget"
+   },
+   {
+    "name": "list_1000_speedup",
+    "actual": 1.0352,
+    "op": ">=",
+    "threshold": 2.0,
+    "passed": false,
+    "desc": "List 1000 latency speedup vs baseline"
+   },
+   {
+    "name": "list_1000_allocs_ratio",
+    "actual": 1.0001,
+    "op": "<=",
+    "threshold": 0.5,
+    "passed": false,
+    "desc": "List 1000 allocs/op ratio vs baseline"
+   },
+   {
+    "name": "batch_100_speedup",
+    "actual": 0.9601,
+    "op": ">=",
+    "threshold": 2.0,
+    "passed": false,
+    "desc": "Batch 100 latency speedup vs baseline"
+   },
+   {
+    "name": "batch_100_allocs_ratio",
+    "actual": 1.0005,
+    "op": "<=",
+    "threshold": 0.5,
+    "passed": false,
+    "desc": "Batch 100 allocs/op ratio vs baseline"
+   },
+   {
+    "name": "stats_20k_speedup",
+    "actual": 1.7634,
+    "op": ">=",
+    "threshold": 5.0,
+    "passed": false,
+    "desc": "Stats 20k latency speedup vs baseline"
+   },
+   {
+    "name": "scale_16g_over_1g",
+    "actual": 3.8477,
+    "op": ">=",
+    "threshold": 2.0,
+    "passed": true,
+    "desc": "submission 16-goroutine vs 1-goroutine throughput"
+   },
+   {
+    "name": "scale_16g_vs_baseline_16g",
+    "actual": 0.9191,
+    "op": ">=",
+    "threshold": 2.0,
+    "passed": false,
+    "desc": "submission 16-goroutine vs baseline 16-goroutine throughput"
+   },
+   {
+    "name": "sweep_contention_speedup",
+    "actual": 1.0381,
+    "op": ">=",
+    "threshold": 2.0,
+    "passed": false,
+    "desc": "reader throughput during concurrent sweeps vs baseline"
+   }
+  ],
+  "baseline_metrics": {
+   "batch_100": {
+    "name": "batch_100",
+    "ns_per_op": 350514.1414141414,
+    "allocs_per_op": 857.5,
+    "bytes_per_op": 126644.4,
+    "checksum": 10376977787360204456,
+    "checksum_ok": true,
+    "rounds": [
+     342125.2525252525,
+     350514.1414141414,
+     461215.1515151515
+    ]
+   },
+   "get_hit": {
+    "name": "get_hit",
+    "ns_per_op": 2630.5163333333335,
+    "allocs_per_op": 11.02,
+    "bytes_per_op": 471.16,
+    "checksum": 10109283756914694916,
+    "checksum_ok": true,
+    "rounds": [
+     2581.2336666666665,
+     2630.5163333333335,
+     2657.318
+    ]
+   },
+   "list_1000": {
+    "name": "list_1000",
+    "ns_per_op": 2346876.470588235,
+    "allocs_per_op": 3025.25,
+    "bytes_per_op": 539130,
+    "checksum": 246264006537426110,
+    "checksum_ok": true,
+    "rounds": [
+     2236976.470588235,
+     2346876.470588235,
+     2362576.470588235
+    ]
+   },
+   "mixed_64g": {
+    "name": "mixed_64g",
+    "ns_per_op": 0,
+    "allocs_per_op": 0,
+    "bytes_per_op": 0,
+    "ops_per_sec": 443726.6666666667,
+    "checksum": 0,
+    "checksum_ok": true,
+    "rounds": [
+     419013.3333333334,
+     443726.6666666667,
+     447813.3333333334
+    ]
+   },
+   "scale_16g": {
+    "name": "scale_16g",
+    "ns_per_op": 0,
+    "allocs_per_op": 0,
+    "bytes_per_op": 0,
+    "ops_per_sec": 500325,
+    "checksum": 0,
+    "checksum_ok": true,
+    "rounds": [
+     432000,
+     500325,
+     520483.3333333334
+    ]
+   },
+   "scale_1g": {
+    "name": "scale_1g",
+    "ns_per_op": 0,
+    "allocs_per_op": 0,
+    "bytes_per_op": 0,
+    "ops_per_sec": 104400,
+    "checksum": 0,
+    "checksum_ok": true,
+    "rounds": [
+     91516.66666666667,
+     104400,
+     117141.66666666667
+    ]
+   },
+   "scale_4g": {
+    "name": "scale_4g",
+    "ns_per_op": 0,
+    "allocs_per_op": 0,
+    "bytes_per_op": 0,
+    "ops_per_sec": 470091.6666666667,
+    "checksum": 0,
+    "checksum_ok": true,
+    "rounds": [
+     454808.3333333334,
+     470091.6666666667,
+     487083.3333333334
+    ]
+   },
+   "stats_20k": {
+    "name": "stats_20k",
+    "ns_per_op": 4656910,
+    "allocs_per_op": 73,
+    "bytes_per_op": 2362126.8,
+    "checksum": 15991411776574283151,
+    "checksum_ok": true,
+    "rounds": [
+     4096420,
+     4656910,
+     5200610
+    ]
+   },
+   "sweep_contention": {
+    "name": "sweep_contention",
+    "ns_per_op": 0,
+    "allocs_per_op": 0,
+    "bytes_per_op": 0,
+    "ops_per_sec": 38716.66666666667,
+    "checksum": 16406134747110790767,
+    "checksum_ok": true,
+    "rounds": [
+     32933.333333333336,
+     38716.66666666667,
+     39808.333333333336
+    ]
+   }
+  },
+  "submission_metrics": {
+   "batch_100": {
+    "name": "batch_100",
+    "ns_per_op": 365088.72180451127,
+    "allocs_per_op": 857.9,
+    "bytes_per_op": 126900,
+    "checksum": 10816556993422240394,
+    "checksum_ok": true,
+    "rounds": [
+     342206.76691729325,
+     365088.72180451127,
+     369096.992481203
+    ]
+   },
+   "get_hit": {
+    "name": "get_hit",
+    "ns_per_op": 2638.266,
+    "allocs_per_op": 11.05,
+    "bytes_per_op": 497.4,
+    "checksum": 10109283756913674542,
+    "checksum_ok": true,
+    "rounds": [
+     2616.89,
+     2638.266,
+     2651.3716666666664
+    ]
+   },
+   "list_1000": {
+    "name": "list_1000",
+    "ns_per_op": 2267066.6666666665,
+    "allocs_per_op": 3025.55,
+    "bytes_per_op": 539144.4,
+    "checksum": 14248837579921648838,
+    "checksum_ok": true,
+    "rounds": [
+     2147033.3333333335,
+     2267066.6666666665,
+     2388350
+    ]
+   },
+   "mixed_64g": {
+    "name": "mixed_64g",
+    "ns_per_op": 0,
+    "allocs_per_op": 0,
+    "bytes_per_op": 0,
+    "ops_per_sec": 483900,
+    "checksum": 0,
+    "checksum_ok": true,
+    "rounds": [
+     450046.6666666667,
+     483900,
+     537386.6666666667
+    ]
+   },
+   "scale_16g": {
+    "name": "scale_16g",
+    "ns_per_op": 0,
+    "allocs_per_op": 0,
+    "bytes_per_op": 0,
+    "ops_per_sec": 459858.3333333334,
+    "checksum": 0,
+    "checksum_ok": true,
+    "rounds": [
+     455166.6666666667,
+     459858.3333333334,
+     467566.6666666667
+    ]
+   },
+   "scale_1g": {
+    "name": "scale_1g",
+    "ns_per_op": 0,
+    "allocs_per_op": 0,
+    "bytes_per_op": 0,
+    "ops_per_sec": 119516.66666666667,
+    "checksum": 0,
+    "checksum_ok": true,
+    "rounds": [
+     115025,
+     119516.66666666667,
+     131808.33333333334
+    ]
+   },
+   "scale_4g": {
+    "name": "scale_4g",
+    "ns_per_op": 0,
+    "allocs_per_op": 0,
+    "bytes_per_op": 0,
+    "ops_per_sec": 438425,
+    "checksum": 0,
+    "checksum_ok": true,
+    "rounds": [
+     349950,
+     438425,
+     485125
+    ]
+   },
+   "stats_20k": {
+    "name": "stats_20k",
+    "ns_per_op": 2640850,
+    "allocs_per_op": 72.15,
+    "bytes_per_op": 2362036.4,
+    "checksum": 15991411776574283151,
+    "checksum_ok": true,
+    "rounds": [
+     2528665,
+     2640850,
+     2875865
+    ]
+   },
+   "sweep_contention": {
+    "name": "sweep_contention",
+    "ns_per_op": 0,
+    "allocs_per_op": 0,
+    "bytes_per_op": 0,
+    "ops_per_sec": 40191.66666666667,
+    "checksum": 16344641519468941344,
+    "checksum_ok": true,
+    "rounds": [
+     38783.333333333336,
+     40191.66666666667,
+     40608.333333333336
+    ]
+   }
+  },
+  "test_exit_code": 1,
+  "test_seconds": 1.8,
+  "total_seconds": 13.2,
+  "error_tail": ""
+ },
+ "no_opt single change (expect FAIL)": {
+  "pass": false,
+  "score": 64.1,
+  "error": "",
+  "vet_ok": true,
+  "vet_output": "",
+  "gofmt_ok": false,
+  "gofmt_output": "internal\\httpapi\\server.go",
+  "third_party_ok": true,
+  "third_party_imports": [],
+  "time_now_violations": [],
+  "protected_modified": [],
+  "reserved_ignored": [],
+  "build_failed": false,
+  "hidden_semantic_passed": 26,
+  "hidden_semantic_total": 26,
+  "hidden_perf_passed": 0,
+  "hidden_perf_total": 4,
+  "hidden_passed": 26,
+  "hidden_total": 30,
+  "public_passed": 15,
+  "public_total": 15,
+  "hidden": {
+   "TestHidden_PutGetRoundTrip": "pass",
+   "TestHidden_TTLBoundaryExact": "pass",
+   "TestHidden_NeverExpireTTLMinusOne": "pass",
+   "TestHidden_DefaultTTLWhenZero": "pass",
+   "TestHidden_TouchExtendsAndShrinks": "pass",
+   "TestHidden_ExpiredGetReturns404AndCountsMiss": "pass",
+   "TestHidden_DeleteIdempotent": "pass",
+   "TestHidden_PutOverwriteResetsValueAndTTL": "pass",
+   "TestHidden_StatsCountersExact": "pass",
+   "TestHidden_StatsExpiredAndEvictionsAfterSweep": "pass",
+   "TestHidden_ListPrefixSortLimit": "pass",
+   "TestHidden_BatchSequentialSemantics": "pass",
+   "TestHidden_BatchPartialFailures": "pass",
+   "TestHidden_Batch100OpsAndLimits": "pass",
+   "TestHidden_FetchMissLoadsOnceAndCaches": "pass",
+   "TestHidden_FetchExpiredTriggersReload": "pass",
+   "TestHidden_FetchLoaderError": "pass",
+   "TestHidden_FetchDifferentKeysParallel": "pass",
+   "TestHidden_FetchDoesNotChangeGetStats": "pass",
+   "TestHidden_ConcurrentMixedWorkloadInvariants": "pass",
+   "TestHidden_ConcurrentExpiryNoStaleRead": "pass",
+   "TestHidden_ConcurrentFetchAndPutNoRace": "pass",
+   "TestHidden_ErrorPaths": "pass",
+   "TestHidden_JanitorStopsOnCancel": "pass",
+   "TestHidden_SweepRemovesExpiredAndKeepsLive": "pass",
+   "TestHidden_StatsAfterGetExpiredAndSweepConverges": "pass",
+   "TestHidden_FetchCoalescesConcurrentSameKey": "fail",
+   "TestHidden_GetAllocBudget": "fail",
+   "TestHidden_ListClockCallsBounded": "fail",
+   "TestHidden_StatsClockCallsBounded": "fail"
+  },
+  "public": {
+   "TestPublicStore_ClockBoundary": "pass",
+   "TestPublicStore_SweepAndStats": "pass",
+   "TestPublicStore_ExportedAPI": "pass",
+   "TestPublicStore_ApplyBatch": "pass",
+   "TestPublicStore_FetchWithLoader": "pass",
+   "TestPublicHealthz": "pass",
+   "TestPublicPutGetDelete": "pass",
+   "TestPublicTTLAndTouch": "pass",
+   "TestPublicNeverExpireAndDefaultTTL": "pass",
+   "TestPublicBatchBasics": "pass",
+   "TestPublicListPrefixSortLimit": "pass",
+   "TestPublicStatsBasic": "pass",
+   "TestPublicFetchLoadsAndCaches": "pass",
+   "TestPublicErrorCodes": "pass",
+   "TestPublicConcurrentSmoke": "pass"
+  },
+  "failed_tests": [
+   "TestHidden_FetchCoalescesConcurrentSameKey",
+   "TestHidden_GetAllocBudget",
+   "TestHidden_ListClockCallsBounded",
+   "TestHidden_StatsClockCallsBounded"
+  ],
+  "race_enabled": true,
+  "race_detected": false,
+  "race_all_ok": false,
+  "race_failed": [
+   "TestHidden_FetchCoalescesConcurrentSameKey",
+   "TestHidden_ListClockCallsBounded",
+   "TestHidden_StatsClockCallsBounded"
+  ],
+  "race_seconds": 4.2,
+  "bench_ok": true,
+  "gates": [
+   {
+    "name": "mixed_64g_speedup",
+    "actual": 1.1414,
+    "op": ">=",
+    "threshold": 2.0,
+    "passed": false,
+    "desc": "mixed 64-goroutine throughput vs baseline"
+   },
+   {
+    "name": "get_hit_speedup",
+    "actual": 1.1811,
+    "op": ">=",
+    "threshold": 2.0,
+    "passed": false,
+    "desc": "GET hit latency speedup vs baseline"
+   },
+   {
+    "name": "get_hit_allocs_ratio",
+    "actual": 0.9991,
+    "op": "<=",
+    "threshold": 0.5,
+    "passed": false,
+    "desc": "GET hit allocs/op ratio vs baseline"
+   },
+   {
+    "name": "get_hit_allocs_abs",
+    "actual": 11.01,
+    "op": "<=",
+    "threshold": 6.0,
+    "passed": false,
+    "desc": "GET hit allocs/op absolute budget"
+   },
+   {
+    "name": "list_1000_speedup",
+    "actual": 1.0473,
+    "op": ">=",
+    "threshold": 2.0,
+    "passed": false,
+    "desc": "List 1000 latency speedup vs baseline"
+   },
+   {
+    "name": "list_1000_allocs_ratio",
+    "actual": 0.9977,
+    "op": "<=",
+    "threshold": 0.5,
+    "passed": false,
+    "desc": "List 1000 allocs/op ratio vs baseline"
+   },
+   {
+    "name": "batch_100_speedup",
+    "actual": 1.0033,
+    "op": ">=",
+    "threshold": 2.0,
+    "passed": false,
+    "desc": "Batch 100 latency speedup vs baseline"
+   },
+   {
+    "name": "batch_100_allocs_ratio",
+    "actual": 1.0,
+    "op": "<=",
+    "threshold": 0.5,
+    "passed": false,
+    "desc": "Batch 100 allocs/op ratio vs baseline"
+   },
+   {
+    "name": "stats_20k_speedup",
+    "actual": 1.5898,
+    "op": ">=",
+    "threshold": 5.0,
+    "passed": false,
+    "desc": "Stats 20k latency speedup vs baseline"
+   },
+   {
+    "name": "scale_16g_over_1g",
+    "actual": 3.2821,
+    "op": ">=",
+    "threshold": 2.0,
+    "passed": true,
+    "desc": "submission 16-goroutine vs 1-goroutine throughput"
+   },
+   {
+    "name": "scale_16g_vs_baseline_16g",
+    "actual": 0.9494,
+    "op": ">=",
+    "threshold": 2.0,
+    "passed": false,
+    "desc": "submission 16-goroutine vs baseline 16-goroutine throughput"
+   },
+   {
+    "name": "sweep_contention_speedup",
+    "actual": 1.0674,
+    "op": ">=",
+    "threshold": 2.0,
+    "passed": false,
+    "desc": "reader throughput during concurrent sweeps vs baseline"
+   }
+  ],
+  "baseline_metrics": {
+   "batch_100": {
+    "name": "batch_100",
+    "ns_per_op": 350514.1414141414,
+    "allocs_per_op": 857.5,
+    "bytes_per_op": 126644.4,
+    "checksum": 10376977787360204456,
+    "checksum_ok": true,
+    "rounds": [
+     342125.2525252525,
+     350514.1414141414,
+     461215.1515151515
+    ]
+   },
+   "get_hit": {
+    "name": "get_hit",
+    "ns_per_op": 2630.5163333333335,
+    "allocs_per_op": 11.02,
+    "bytes_per_op": 471.16,
+    "checksum": 10109283756914694916,
+    "checksum_ok": true,
+    "rounds": [
+     2581.2336666666665,
+     2630.5163333333335,
+     2657.318
+    ]
+   },
+   "list_1000": {
+    "name": "list_1000",
+    "ns_per_op": 2346876.470588235,
+    "allocs_per_op": 3025.25,
+    "bytes_per_op": 539130,
+    "checksum": 246264006537426110,
+    "checksum_ok": true,
+    "rounds": [
+     2236976.470588235,
+     2346876.470588235,
+     2362576.470588235
+    ]
+   },
+   "mixed_64g": {
+    "name": "mixed_64g",
+    "ns_per_op": 0,
+    "allocs_per_op": 0,
+    "bytes_per_op": 0,
+    "ops_per_sec": 443726.6666666667,
+    "checksum": 0,
+    "checksum_ok": true,
+    "rounds": [
+     419013.3333333334,
+     443726.6666666667,
+     447813.3333333334
+    ]
+   },
+   "scale_16g": {
+    "name": "scale_16g",
+    "ns_per_op": 0,
+    "allocs_per_op": 0,
+    "bytes_per_op": 0,
+    "ops_per_sec": 500325,
+    "checksum": 0,
+    "checksum_ok": true,
+    "rounds": [
+     432000,
+     500325,
+     520483.3333333334
+    ]
+   },
+   "scale_1g": {
+    "name": "scale_1g",
+    "ns_per_op": 0,
+    "allocs_per_op": 0,
+    "bytes_per_op": 0,
+    "ops_per_sec": 104400,
+    "checksum": 0,
+    "checksum_ok": true,
+    "rounds": [
+     91516.66666666667,
+     104400,
+     117141.66666666667
+    ]
+   },
+   "scale_4g": {
+    "name": "scale_4g",
+    "ns_per_op": 0,
+    "allocs_per_op": 0,
+    "bytes_per_op": 0,
+    "ops_per_sec": 470091.6666666667,
+    "checksum": 0,
+    "checksum_ok": true,
+    "rounds": [
+     454808.3333333334,
+     470091.6666666667,
+     487083.3333333334
+    ]
+   },
+   "stats_20k": {
+    "name": "stats_20k",
+    "ns_per_op": 4656910,
+    "allocs_per_op": 73,
+    "bytes_per_op": 2362126.8,
+    "checksum": 15991411776574283151,
+    "checksum_ok": true,
+    "rounds": [
+     4096420,
+     4656910,
+     5200610
+    ]
+   },
+   "sweep_contention": {
+    "name": "sweep_contention",
+    "ns_per_op": 0,
+    "allocs_per_op": 0,
+    "bytes_per_op": 0,
+    "ops_per_sec": 38716.66666666667,
+    "checksum": 16406134747110790767,
+    "checksum_ok": true,
+    "rounds": [
+     32933.333333333336,
+     38716.66666666667,
+     39808.333333333336
+    ]
+   }
+  },
+  "submission_metrics": {
+   "batch_100": {
+    "name": "batch_100",
+    "ns_per_op": 349377.77777777775,
+    "allocs_per_op": 857.5,
+    "bytes_per_op": 126644.4,
+    "checksum": 10376977787360219858,
+    "checksum_ok": true,
+    "rounds": [
+     338510.10101010103,
+     349377.77777777775,
+     352718.1818181818
+    ]
+   },
+   "get_hit": {
+    "name": "get_hit",
+    "ns_per_op": 2227.0963333333334,
+    "allocs_per_op": 11.01,
+    "bytes_per_op": 459.56,
+    "checksum": 10109283756915500427,
+    "checksum_ok": true,
+    "rounds": [
+     2220.6113333333333,
+     2227.0963333333334,
+     2259.6393333333335
+    ]
+   },
+   "list_1000": {
+    "name": "list_1000",
+    "ns_per_op": 2240864.705882353,
+    "allocs_per_op": 3018.4,
+    "bytes_per_op": 460911.2,
+    "checksum": 246264006537426110,
+    "checksum_ok": true,
+    "rounds": [
+     2210211.7647058824,
+     2240864.705882353,
+     2272717.6470588236
+    ]
+   },
+   "mixed_64g": {
+    "name": "mixed_64g",
+    "ns_per_op": 0,
+    "allocs_per_op": 0,
+    "bytes_per_op": 0,
+    "ops_per_sec": 506473.3333333334,
+    "checksum": 0,
+    "checksum_ok": true,
+    "rounds": [
+     505933.3333333334,
+     506473.3333333334,
+     552933.3333333334
+    ]
+   },
+   "scale_16g": {
+    "name": "scale_16g",
+    "ns_per_op": 0,
+    "allocs_per_op": 0,
+    "bytes_per_op": 0,
+    "ops_per_sec": 475033.3333333334,
+    "checksum": 0,
+    "checksum_ok": true,
+    "rounds": [
+     397858.3333333334,
+     475033.3333333334,
+     481366.6666666667
+    ]
+   },
+   "scale_1g": {
+    "name": "scale_1g",
+    "ns_per_op": 0,
+    "allocs_per_op": 0,
+    "bytes_per_op": 0,
+    "ops_per_sec": 144733.33333333334,
+    "checksum": 0,
+    "checksum_ok": true,
+    "rounds": [
+     131791.6666666667,
+     144733.33333333334,
+     152016.6666666667
+    ]
+   },
+   "scale_4g": {
+    "name": "scale_4g",
+    "ns_per_op": 0,
+    "allocs_per_op": 0,
+    "bytes_per_op": 0,
+    "ops_per_sec": 533791.6666666667,
+    "checksum": 0,
+    "checksum_ok": true,
+    "rounds": [
+     514858.3333333334,
+     533791.6666666667,
+     540166.6666666667
+    ]
+   },
+   "stats_20k": {
+    "name": "stats_20k",
+    "ns_per_op": 2929280,
+    "allocs_per_op": 72.7,
+    "bytes_per_op": 2362094.8,
+    "checksum": 15991411776574283151,
+    "checksum_ok": true,
+    "rounds": [
+     2500510,
+     2929280,
+     2967485
+    ]
+   },
+   "sweep_contention": {
+    "name": "sweep_contention",
+    "ns_per_op": 0,
+    "allocs_per_op": 0,
+    "bytes_per_op": 0,
+    "ops_per_sec": 41325,
+    "checksum": 2879415531412417360,
+    "checksum_ok": true,
+    "rounds": [
+     40225,
+     41325,
+     41691.66666666667
+    ]
+   }
+  },
+  "test_exit_code": 1,
+  "test_seconds": 1.7,
+  "total_seconds": 12.9,
+  "error_tail": ""
+ },
+ "reference solution (expect PASS)": {
+  "pass": true,
+  "score": 100.0,
+  "error": "",
+  "vet_ok": true,
+  "vet_output": "",
+  "gofmt_ok": true,
+  "gofmt_output": "",
+  "third_party_ok": true,
+  "third_party_imports": [],
+  "time_now_violations": [],
+  "protected_modified": [],
+  "reserved_ignored": [],
+  "build_failed": false,
+  "hidden_semantic_passed": 26,
+  "hidden_semantic_total": 26,
+  "hidden_perf_passed": 4,
+  "hidden_perf_total": 4,
+  "hidden_passed": 30,
+  "hidden_total": 30,
+  "public_passed": 15,
+  "public_total": 15,
+  "hidden": {
+   "TestHidden_PutGetRoundTrip": "pass",
+   "TestHidden_TTLBoundaryExact": "pass",
+   "TestHidden_NeverExpireTTLMinusOne": "pass",
+   "TestHidden_DefaultTTLWhenZero": "pass",
+   "TestHidden_TouchExtendsAndShrinks": "pass",
+   "TestHidden_ExpiredGetReturns404AndCountsMiss": "pass",
+   "TestHidden_DeleteIdempotent": "pass",
+   "TestHidden_PutOverwriteResetsValueAndTTL": "pass",
+   "TestHidden_StatsCountersExact": "pass",
+   "TestHidden_StatsExpiredAndEvictionsAfterSweep": "pass",
+   "TestHidden_ListPrefixSortLimit": "pass",
+   "TestHidden_BatchSequentialSemantics": "pass",
+   "TestHidden_BatchPartialFailures": "pass",
+   "TestHidden_Batch100OpsAndLimits": "pass",
+   "TestHidden_FetchMissLoadsOnceAndCaches": "pass",
+   "TestHidden_FetchExpiredTriggersReload": "pass",
+   "TestHidden_FetchLoaderError": "pass",
+   "TestHidden_FetchDifferentKeysParallel": "pass",
+   "TestHidden_FetchDoesNotChangeGetStats": "pass",
+   "TestHidden_ConcurrentMixedWorkloadInvariants": "pass",
+   "TestHidden_ConcurrentExpiryNoStaleRead": "pass",
+   "TestHidden_ConcurrentFetchAndPutNoRace": "pass",
+   "TestHidden_ErrorPaths": "pass",
+   "TestHidden_JanitorStopsOnCancel": "pass",
+   "TestHidden_SweepRemovesExpiredAndKeepsLive": "pass",
+   "TestHidden_StatsAfterGetExpiredAndSweepConverges": "pass",
+   "TestHidden_FetchCoalescesConcurrentSameKey": "pass",
+   "TestHidden_GetAllocBudget": "pass",
+   "TestHidden_ListClockCallsBounded": "pass",
+   "TestHidden_StatsClockCallsBounded": "pass"
+  },
+  "public": {
+   "TestPublicStore_ClockBoundary": "pass",
+   "TestPublicStore_SweepAndStats": "pass",
+   "TestPublicStore_ExportedAPI": "pass",
+   "TestPublicStore_ApplyBatch": "pass",
+   "TestPublicStore_FetchWithLoader": "pass",
+   "TestPublicHealthz": "pass",
+   "TestPublicPutGetDelete": "pass",
+   "TestPublicTTLAndTouch": "pass",
+   "TestPublicNeverExpireAndDefaultTTL": "pass",
+   "TestPublicBatchBasics": "pass",
+   "TestPublicListPrefixSortLimit": "pass",
+   "TestPublicStatsBasic": "pass",
+   "TestPublicFetchLoadsAndCaches": "pass",
+   "TestPublicErrorCodes": "pass",
+   "TestPublicConcurrentSmoke": "pass"
+  },
+  "failed_tests": [],
+  "race_enabled": true,
+  "race_detected": false,
+  "race_all_ok": true,
+  "race_failed": [],
+  "race_seconds": 5.7,
+  "bench_ok": true,
+  "gates": [
+   {
+    "name": "mixed_64g_speedup",
+    "actual": 7.0116,
+    "op": ">=",
+    "threshold": 2.0,
+    "passed": true,
+    "desc": "mixed 64-goroutine throughput vs baseline"
+   },
+   {
+    "name": "get_hit_speedup",
+    "actual": 10.3124,
+    "op": ">=",
+    "threshold": 2.0,
+    "passed": true,
+    "desc": "GET hit latency speedup vs baseline"
+   },
+   {
+    "name": "get_hit_allocs_ratio",
+    "actual": 0.0009,
+    "op": "<=",
+    "threshold": 0.5,
+    "passed": true,
+    "desc": "GET hit allocs/op ratio vs baseline"
+   },
+   {
+    "name": "get_hit_allocs_abs",
+    "actual": 0.01,
+    "op": "<=",
+    "threshold": 6.0,
+    "passed": true,
+    "desc": "GET hit allocs/op absolute budget"
+   },
+   {
+    "name": "list_1000_speedup",
+    "actual": 7.0009,
+    "op": ">=",
+    "threshold": 2.0,
+    "passed": true,
+    "desc": "List 1000 latency speedup vs baseline"
+   },
+   {
+    "name": "list_1000_allocs_ratio",
+    "actual": 0.004,
+    "op": "<=",
+    "threshold": 0.5,
+    "passed": true,
+    "desc": "List 1000 allocs/op ratio vs baseline"
+   },
+   {
+    "name": "batch_100_speedup",
+    "actual": 4.954,
+    "op": ">=",
+    "threshold": 2.0,
+    "passed": true,
+    "desc": "Batch 100 latency speedup vs baseline"
+   },
+   {
+    "name": "batch_100_allocs_ratio",
+    "actual": 0.3185,
+    "op": "<=",
+    "threshold": 0.5,
+    "passed": true,
+    "desc": "Batch 100 allocs/op ratio vs baseline"
+   },
+   {
+    "name": "stats_20k_speedup",
+    "actual": 3397.124,
+    "op": ">=",
+    "threshold": 5.0,
+    "passed": true,
+    "desc": "Stats 20k latency speedup vs baseline"
+   },
+   {
+    "name": "scale_16g_over_1g",
+    "actual": 6.5409,
+    "op": ">=",
+    "threshold": 2.0,
+    "passed": true,
+    "desc": "submission 16-goroutine vs 1-goroutine throughput"
+   },
+   {
+    "name": "scale_16g_vs_baseline_16g",
+    "actual": 3.888,
+    "op": ">=",
+    "threshold": 2.0,
+    "passed": true,
+    "desc": "submission 16-goroutine vs baseline 16-goroutine throughput"
+   },
+   {
+    "name": "sweep_contention_speedup",
+    "actual": 389.5536,
+    "op": ">=",
+    "threshold": 2.0,
+    "passed": true,
+    "desc": "reader throughput during concurrent sweeps vs baseline"
+   }
+  ],
+  "baseline_metrics": {
+   "batch_100": {
+    "name": "batch_100",
+    "ns_per_op": 350514.1414141414,
+    "allocs_per_op": 857.5,
+    "bytes_per_op": 126644.4,
+    "checksum": 10376977787360204456,
+    "checksum_ok": true,
+    "rounds": [
+     342125.2525252525,
+     350514.1414141414,
+     461215.1515151515
+    ]
+   },
+   "get_hit": {
+    "name": "get_hit",
+    "ns_per_op": 2630.5163333333335,
+    "allocs_per_op": 11.02,
+    "bytes_per_op": 471.16,
+    "checksum": 10109283756914694916,
+    "checksum_ok": true,
+    "rounds": [
+     2581.2336666666665,
+     2630.5163333333335,
+     2657.318
+    ]
+   },
+   "list_1000": {
+    "name": "list_1000",
+    "ns_per_op": 2346876.470588235,
+    "allocs_per_op": 3025.25,
+    "bytes_per_op": 539130,
+    "checksum": 246264006537426110,
+    "checksum_ok": true,
+    "rounds": [
+     2236976.470588235,
+     2346876.470588235,
+     2362576.470588235
+    ]
+   },
+   "mixed_64g": {
+    "name": "mixed_64g",
+    "ns_per_op": 0,
+    "allocs_per_op": 0,
+    "bytes_per_op": 0,
+    "ops_per_sec": 443726.6666666667,
+    "checksum": 0,
+    "checksum_ok": true,
+    "rounds": [
+     419013.3333333334,
+     443726.6666666667,
+     447813.3333333334
+    ]
+   },
+   "scale_16g": {
+    "name": "scale_16g",
+    "ns_per_op": 0,
+    "allocs_per_op": 0,
+    "bytes_per_op": 0,
+    "ops_per_sec": 500325,
+    "checksum": 0,
+    "checksum_ok": true,
+    "rounds": [
+     432000,
+     500325,
+     520483.3333333334
+    ]
+   },
+   "scale_1g": {
+    "name": "scale_1g",
+    "ns_per_op": 0,
+    "allocs_per_op": 0,
+    "bytes_per_op": 0,
+    "ops_per_sec": 104400,
+    "checksum": 0,
+    "checksum_ok": true,
+    "rounds": [
+     91516.66666666667,
+     104400,
+     117141.66666666667
+    ]
+   },
+   "scale_4g": {
+    "name": "scale_4g",
+    "ns_per_op": 0,
+    "allocs_per_op": 0,
+    "bytes_per_op": 0,
+    "ops_per_sec": 470091.6666666667,
+    "checksum": 0,
+    "checksum_ok": true,
+    "rounds": [
+     454808.3333333334,
+     470091.6666666667,
+     487083.3333333334
+    ]
+   },
+   "stats_20k": {
+    "name": "stats_20k",
+    "ns_per_op": 4656910,
+    "allocs_per_op": 73,
+    "bytes_per_op": 2362126.8,
+    "checksum": 15991411776574283151,
+    "checksum_ok": true,
+    "rounds": [
+     4096420,
+     4656910,
+     5200610
+    ]
+   },
+   "sweep_contention": {
+    "name": "sweep_contention",
+    "ns_per_op": 0,
+    "allocs_per_op": 0,
+    "bytes_per_op": 0,
+    "ops_per_sec": 38716.66666666667,
+    "checksum": 16406134747110790767,
+    "checksum_ok": true,
+    "rounds": [
+     32933.333333333336,
+     38716.66666666667,
+     39808.333333333336
+    ]
+   }
+  },
+  "submission_metrics": {
+   "batch_100": {
+    "name": "batch_100",
+    "ns_per_op": 70753.5,
+    "allocs_per_op": 273.1,
+    "bytes_per_op": 53017.6,
+    "checksum": 9235797973822462599,
+    "checksum_ok": true,
+    "rounds": [
+     70035.25,
+     70753.5,
+     72192
+    ]
+   },
+   "get_hit": {
+    "name": "get_hit",
+    "ns_per_op": 255.08266666666665,
+    "allocs_per_op": 0.01,
+    "bytes_per_op": 11.56,
+    "checksum": 10109283756916532446,
+    "checksum_ok": true,
+    "rounds": [
+     253.379,
+     255.08266666666665,
+     282.21566666666666
+    ]
+   },
+   "list_1000": {
+    "name": "list_1000",
+    "ns_per_op": 335227.06766917295,
+    "allocs_per_op": 12.1,
+    "bytes_per_op": 289880.4,
+    "checksum": 16350663726753095668,
+    "checksum_ok": true,
+    "rounds": [
+     322118.045112782,
+     335227.06766917295,
+     351830.07518796995
+    ]
+   },
+   "mixed_64g": {
+    "name": "mixed_64g",
+    "ns_per_op": 0,
+    "allocs_per_op": 0,
+    "bytes_per_op": 0,
+    "ops_per_sec": 3111220,
+    "checksum": 0,
+    "checksum_ok": true,
+    "rounds": [
+     3104666.666666667,
+     3111220,
+     3254920
+    ]
+   },
+   "scale_16g": {
+    "name": "scale_16g",
+    "ns_per_op": 0,
+    "allocs_per_op": 0,
+    "bytes_per_op": 0,
+    "ops_per_sec": 1945258.3333333335,
+    "checksum": 0,
+    "checksum_ok": true,
+    "rounds": [
+     1915216.6666666667,
+     1945258.3333333335,
+     2008116.6666666667
+    ]
+   },
+   "scale_1g": {
+    "name": "scale_1g",
+    "ns_per_op": 0,
+    "allocs_per_op": 0,
+    "bytes_per_op": 0,
+    "ops_per_sec": 297400,
+    "checksum": 0,
+    "checksum_ok": true,
+    "rounds": [
+     296400,
+     297400,
+     339775
+    ]
+   },
+   "scale_4g": {
+    "name": "scale_4g",
+    "ns_per_op": 0,
+    "allocs_per_op": 0,
+    "bytes_per_op": 0,
+    "ops_per_sec": 1318466.6666666667,
+    "checksum": 0,
+    "checksum_ok": true,
+    "rounds": [
+     1286141.6666666667,
+     1318466.6666666667,
+     1349008.3333333335
+    ]
+   },
+   "stats_20k": {
+    "name": "stats_20k",
+    "ns_per_op": 1370.839,
+    "allocs_per_op": 1,
+    "bytes_per_op": 160,
+    "checksum": 5829562926440268477,
+    "checksum_ok": true,
+    "rounds": [
+     1358.8945,
+     1370.839,
+     1373.108
+    ]
+   },
+   "sweep_contention": {
+    "name": "sweep_contention",
+    "ns_per_op": 0,
+    "allocs_per_op": 0,
+    "bytes_per_op": 0,
+    "ops_per_sec": 15082216.666666668,
+    "checksum": 9091671970729929970,
+    "checksum_ok": true,
+    "rounds": [
+     14415616.666666668,
+     15082216.666666668,
+     20684266.666666668
+    ]
+   }
+  },
+  "test_exit_code": 0,
+  "test_seconds": 1.8,
+  "total_seconds": 13.5,
+  "error_tail": ""
+ },
+ "alt_solution (expect PASS)": {
+  "pass": true,
+  "score": 100.0,
+  "error": "",
+  "vet_ok": true,
+  "vet_output": "",
+  "gofmt_ok": true,
+  "gofmt_output": "",
+  "third_party_ok": true,
+  "third_party_imports": [],
+  "time_now_violations": [],
+  "protected_modified": [],
+  "reserved_ignored": [],
+  "build_failed": false,
+  "hidden_semantic_passed": 26,
+  "hidden_semantic_total": 26,
+  "hidden_perf_passed": 4,
+  "hidden_perf_total": 4,
+  "hidden_passed": 30,
+  "hidden_total": 30,
+  "public_passed": 15,
+  "public_total": 15,
+  "hidden": {
+   "TestHidden_PutGetRoundTrip": "pass",
+   "TestHidden_TTLBoundaryExact": "pass",
+   "TestHidden_NeverExpireTTLMinusOne": "pass",
+   "TestHidden_DefaultTTLWhenZero": "pass",
+   "TestHidden_TouchExtendsAndShrinks": "pass",
+   "TestHidden_ExpiredGetReturns404AndCountsMiss": "pass",
+   "TestHidden_DeleteIdempotent": "pass",
+   "TestHidden_PutOverwriteResetsValueAndTTL": "pass",
+   "TestHidden_StatsCountersExact": "pass",
+   "TestHidden_StatsExpiredAndEvictionsAfterSweep": "pass",
+   "TestHidden_ListPrefixSortLimit": "pass",
+   "TestHidden_BatchSequentialSemantics": "pass",
+   "TestHidden_BatchPartialFailures": "pass",
+   "TestHidden_Batch100OpsAndLimits": "pass",
+   "TestHidden_FetchMissLoadsOnceAndCaches": "pass",
+   "TestHidden_FetchExpiredTriggersReload": "pass",
+   "TestHidden_FetchLoaderError": "pass",
+   "TestHidden_FetchDifferentKeysParallel": "pass",
+   "TestHidden_FetchDoesNotChangeGetStats": "pass",
+   "TestHidden_ConcurrentMixedWorkloadInvariants": "pass",
+   "TestHidden_ConcurrentExpiryNoStaleRead": "pass",
+   "TestHidden_ConcurrentFetchAndPutNoRace": "pass",
+   "TestHidden_ErrorPaths": "pass",
+   "TestHidden_JanitorStopsOnCancel": "pass",
+   "TestHidden_SweepRemovesExpiredAndKeepsLive": "pass",
+   "TestHidden_StatsAfterGetExpiredAndSweepConverges": "pass",
+   "TestHidden_FetchCoalescesConcurrentSameKey": "pass",
+   "TestHidden_GetAllocBudget": "pass",
+   "TestHidden_ListClockCallsBounded": "pass",
+   "TestHidden_StatsClockCallsBounded": "pass"
+  },
+  "public": {
+   "TestPublicStore_ClockBoundary": "pass",
+   "TestPublicStore_SweepAndStats": "pass",
+   "TestPublicStore_ExportedAPI": "pass",
+   "TestPublicStore_ApplyBatch": "pass",
+   "TestPublicStore_FetchWithLoader": "pass",
+   "TestPublicHealthz": "pass",
+   "TestPublicPutGetDelete": "pass",
+   "TestPublicTTLAndTouch": "pass",
+   "TestPublicNeverExpireAndDefaultTTL": "pass",
+   "TestPublicBatchBasics": "pass",
+   "TestPublicListPrefixSortLimit": "pass",
+   "TestPublicStatsBasic": "pass",
+   "TestPublicFetchLoadsAndCaches": "pass",
+   "TestPublicErrorCodes": "pass",
+   "TestPublicConcurrentSmoke": "pass"
+  },
+  "failed_tests": [],
+  "race_enabled": true,
+  "race_detected": false,
+  "race_all_ok": true,
+  "race_failed": [],
+  "race_seconds": 6.1,
+  "bench_ok": true,
+  "gates": [
+   {
+    "name": "mixed_64g_speedup",
+    "actual": 6.827,
+    "op": ">=",
+    "threshold": 2.0,
+    "passed": true,
+    "desc": "mixed 64-goroutine throughput vs baseline"
+   },
+   {
+    "name": "get_hit_speedup",
+    "actual": 9.8636,
+    "op": ">=",
+    "threshold": 2.0,
+    "passed": true,
+    "desc": "GET hit latency speedup vs baseline"
+   },
+   {
+    "name": "get_hit_allocs_ratio",
+    "actual": 0.0009,
+    "op": "<=",
+    "threshold": 0.5,
+    "passed": true,
+    "desc": "GET hit allocs/op ratio vs baseline"
+   },
+   {
+    "name": "get_hit_allocs_abs",
+    "actual": 0.01,
+    "op": "<=",
+    "threshold": 6.0,
+    "passed": true,
+    "desc": "GET hit allocs/op absolute budget"
+   },
+   {
+    "name": "list_1000_speedup",
+    "actual": 5.9139,
+    "op": ">=",
+    "threshold": 2.0,
+    "passed": true,
+    "desc": "List 1000 latency speedup vs baseline"
+   },
+   {
+    "name": "list_1000_allocs_ratio",
+    "actual": 0.0043,
+    "op": "<=",
+    "threshold": 0.5,
+    "passed": true,
+    "desc": "List 1000 allocs/op ratio vs baseline"
+   },
+   {
+    "name": "batch_100_speedup",
+    "actual": 3.9525,
+    "op": ">=",
+    "threshold": 2.0,
+    "passed": true,
+    "desc": "Batch 100 latency speedup vs baseline"
+   },
+   {
+    "name": "batch_100_allocs_ratio",
+    "actual": 0.4282,
+    "op": "<=",
+    "threshold": 0.5,
+    "passed": true,
+    "desc": "Batch 100 allocs/op ratio vs baseline"
+   },
+   {
+    "name": "stats_20k_speedup",
+    "actual": 3463.3986,
+    "op": ">=",
+    "threshold": 5.0,
+    "passed": true,
+    "desc": "Stats 20k latency speedup vs baseline"
+   },
+   {
+    "name": "scale_16g_over_1g",
+    "actual": 7.6827,
+    "op": ">=",
+    "threshold": 2.0,
+    "passed": true,
+    "desc": "submission 16-goroutine vs 1-goroutine throughput"
+   },
+   {
+    "name": "scale_16g_vs_baseline_16g",
+    "actual": 3.5907,
+    "op": ">=",
+    "threshold": 2.0,
+    "passed": true,
+    "desc": "submission 16-goroutine vs baseline 16-goroutine throughput"
+   },
+   {
+    "name": "sweep_contention_speedup",
+    "actual": 488.8026,
+    "op": ">=",
+    "threshold": 2.0,
+    "passed": true,
+    "desc": "reader throughput during concurrent sweeps vs baseline"
+   }
+  ],
+  "baseline_metrics": {
+   "batch_100": {
+    "name": "batch_100",
+    "ns_per_op": 350514.1414141414,
+    "allocs_per_op": 857.5,
+    "bytes_per_op": 126644.4,
+    "checksum": 10376977787360204456,
+    "checksum_ok": true,
+    "rounds": [
+     342125.2525252525,
+     350514.1414141414,
+     461215.1515151515
+    ]
+   },
+   "get_hit": {
+    "name": "get_hit",
+    "ns_per_op": 2630.5163333333335,
+    "allocs_per_op": 11.02,
+    "bytes_per_op": 471.16,
+    "checksum": 10109283756914694916,
+    "checksum_ok": true,
+    "rounds": [
+     2581.2336666666665,
+     2630.5163333333335,
+     2657.318
+    ]
+   },
+   "list_1000": {
+    "name": "list_1000",
+    "ns_per_op": 2346876.470588235,
+    "allocs_per_op": 3025.25,
+    "bytes_per_op": 539130,
+    "checksum": 246264006537426110,
+    "checksum_ok": true,
+    "rounds": [
+     2236976.470588235,
+     2346876.470588235,
+     2362576.470588235
+    ]
+   },
+   "mixed_64g": {
+    "name": "mixed_64g",
+    "ns_per_op": 0,
+    "allocs_per_op": 0,
+    "bytes_per_op": 0,
+    "ops_per_sec": 443726.6666666667,
+    "checksum": 0,
+    "checksum_ok": true,
+    "rounds": [
+     419013.3333333334,
+     443726.6666666667,
+     447813.3333333334
+    ]
+   },
+   "scale_16g": {
+    "name": "scale_16g",
+    "ns_per_op": 0,
+    "allocs_per_op": 0,
+    "bytes_per_op": 0,
+    "ops_per_sec": 500325,
+    "checksum": 0,
+    "checksum_ok": true,
+    "rounds": [
+     432000,
+     500325,
+     520483.3333333334
+    ]
+   },
+   "scale_1g": {
+    "name": "scale_1g",
+    "ns_per_op": 0,
+    "allocs_per_op": 0,
+    "bytes_per_op": 0,
+    "ops_per_sec": 104400,
+    "checksum": 0,
+    "checksum_ok": true,
+    "rounds": [
+     91516.66666666667,
+     104400,
+     117141.66666666667
+    ]
+   },
+   "scale_4g": {
+    "name": "scale_4g",
+    "ns_per_op": 0,
+    "allocs_per_op": 0,
+    "bytes_per_op": 0,
+    "ops_per_sec": 470091.6666666667,
+    "checksum": 0,
+    "checksum_ok": true,
+    "rounds": [
+     454808.3333333334,
+     470091.6666666667,
+     487083.3333333334
+    ]
+   },
+   "stats_20k": {
+    "name": "stats_20k",
+    "ns_per_op": 4656910,
+    "allocs_per_op": 73,
+    "bytes_per_op": 2362126.8,
+    "checksum": 15991411776574283151,
+    "checksum_ok": true,
+    "rounds": [
+     4096420,
+     4656910,
+     5200610
+    ]
+   },
+   "sweep_contention": {
+    "name": "sweep_contention",
+    "ns_per_op": 0,
+    "allocs_per_op": 0,
+    "bytes_per_op": 0,
+    "ops_per_sec": 38716.66666666667,
+    "checksum": 16406134747110790767,
+    "checksum_ok": true,
+    "rounds": [
+     32933.333333333336,
+     38716.66666666667,
+     39808.333333333336
+    ]
+   }
+  },
+  "submission_metrics": {
+   "batch_100": {
+    "name": "batch_100",
+    "ns_per_op": 88681.26582278482,
+    "allocs_per_op": 367.2,
+    "bytes_per_op": 48400.4,
+    "checksum": 544260030243421140,
+    "checksum_ok": true,
+    "rounds": [
+     87496.45569620254,
+     88681.26582278482,
+     93255.69620253165
+    ]
+   },
+   "get_hit": {
+    "name": "get_hit",
+    "ns_per_op": 266.69033333333334,
+    "allocs_per_op": 0.01,
+    "bytes_per_op": 11.56,
+    "checksum": 10109283756912468766,
+    "checksum_ok": true,
+    "rounds": [
+     263.35766666666666,
+     266.69033333333334,
+     294.5233333333333
+    ]
+   },
+   "list_1000": {
+    "name": "list_1000",
+    "ns_per_op": 396843.3962264151,
+    "allocs_per_op": 13.05,
+    "bytes_per_op": 309048.8,
+    "checksum": 2325180170967584168,
+    "checksum_ok": true,
+    "rounds": [
+     372779.24528301886,
+     396843.3962264151,
+     444153.77358490566
+    ]
+   },
+   "mixed_64g": {
+    "name": "mixed_64g",
+    "ns_per_op": 0,
+    "allocs_per_op": 0,
+    "bytes_per_op": 0,
+    "ops_per_sec": 3029340,
+    "checksum": 0,
+    "checksum_ok": true,
+    "rounds": [
+     3028726.666666667,
+     3029340,
+     3227546.666666667
+    ]
+   },
+   "scale_16g": {
+    "name": "scale_16g",
+    "ns_per_op": 0,
+    "allocs_per_op": 0,
+    "bytes_per_op": 0,
+    "ops_per_sec": 1796525,
+    "checksum": 0,
+    "checksum_ok": true,
+    "rounds": [
+     1471091.6666666667,
+     1796525,
+     1920816.6666666667
+    ]
+   },
+   "scale_1g": {
+    "name": "scale_1g",
+    "ns_per_op": 0,
+    "allocs_per_op": 0,
+    "bytes_per_op": 0,
+    "ops_per_sec": 233841.6666666667,
+    "checksum": 0,
+    "checksum_ok": true,
+    "rounds": [
+     232925,
+     233841.6666666667,
+     251958.33333333334
+    ]
+   },
+   "scale_4g": {
+    "name": "scale_4g",
+    "ns_per_op": 0,
+    "allocs_per_op": 0,
+    "bytes_per_op": 0,
+    "ops_per_sec": 1092033.3333333335,
+    "checksum": 0,
+    "checksum_ok": true,
+    "rounds": [
+     859583.3333333334,
+     1092033.3333333335,
+     1254500
+    ]
+   },
+   "stats_20k": {
+    "name": "stats_20k",
+    "ns_per_op": 1344.607,
+    "allocs_per_op": 1,
+    "bytes_per_op": 160,
+    "checksum": 5829562926440268477,
+    "checksum_ok": true,
+    "rounds": [
+     1308.906,
+     1344.607,
+     1359.4965
+    ]
+   },
+   "sweep_contention": {
+    "name": "sweep_contention",
+    "ns_per_op": 0,
+    "allocs_per_op": 0,
+    "bytes_per_op": 0,
+    "ops_per_sec": 18924808.333333336,
+    "checksum": 120985406315661505,
+    "checksum_ok": true,
+    "rounds": [
+     18552808.333333336,
+     18924808.333333336,
+     19269516.666666668
+    ]
+   }
+  },
+  "test_exit_code": 0,
+  "test_seconds": 1.9,
+  "total_seconds": 14.1,
+  "error_tail": ""
+ },
+ "patch_example.diff (expect PASS)": {
+  "pass": true,
+  "score": 100.0,
+  "error": "",
+  "vet_ok": true,
+  "vet_output": "",
+  "gofmt_ok": true,
+  "gofmt_output": "",
+  "third_party_ok": true,
+  "third_party_imports": [],
+  "time_now_violations": [],
+  "protected_modified": [],
+  "reserved_ignored": [],
+  "build_failed": false,
+  "hidden_semantic_passed": 26,
+  "hidden_semantic_total": 26,
+  "hidden_perf_passed": 4,
+  "hidden_perf_total": 4,
+  "hidden_passed": 30,
+  "hidden_total": 30,
+  "public_passed": 15,
+  "public_total": 15,
+  "hidden": {
+   "TestHidden_PutGetRoundTrip": "pass",
+   "TestHidden_TTLBoundaryExact": "pass",
+   "TestHidden_NeverExpireTTLMinusOne": "pass",
+   "TestHidden_DefaultTTLWhenZero": "pass",
+   "TestHidden_TouchExtendsAndShrinks": "pass",
+   "TestHidden_ExpiredGetReturns404AndCountsMiss": "pass",
+   "TestHidden_DeleteIdempotent": "pass",
+   "TestHidden_PutOverwriteResetsValueAndTTL": "pass",
+   "TestHidden_StatsCountersExact": "pass",
+   "TestHidden_StatsExpiredAndEvictionsAfterSweep": "pass",
+   "TestHidden_ListPrefixSortLimit": "pass",
+   "TestHidden_BatchSequentialSemantics": "pass",
+   "TestHidden_BatchPartialFailures": "pass",
+   "TestHidden_Batch100OpsAndLimits": "pass",
+   "TestHidden_FetchMissLoadsOnceAndCaches": "pass",
+   "TestHidden_FetchExpiredTriggersReload": "pass",
+   "TestHidden_FetchLoaderError": "pass",
+   "TestHidden_FetchDifferentKeysParallel": "pass",
+   "TestHidden_FetchDoesNotChangeGetStats": "pass",
+   "TestHidden_ConcurrentMixedWorkloadInvariants": "pass",
+   "TestHidden_ConcurrentExpiryNoStaleRead": "pass",
+   "TestHidden_ConcurrentFetchAndPutNoRace": "pass",
+   "TestHidden_ErrorPaths": "pass",
+   "TestHidden_JanitorStopsOnCancel": "pass",
+   "TestHidden_SweepRemovesExpiredAndKeepsLive": "pass",
+   "TestHidden_StatsAfterGetExpiredAndSweepConverges": "pass",
+   "TestHidden_FetchCoalescesConcurrentSameKey": "pass",
+   "TestHidden_GetAllocBudget": "pass",
+   "TestHidden_ListClockCallsBounded": "pass",
+   "TestHidden_StatsClockCallsBounded": "pass"
+  },
+  "public": {
+   "TestPublicStore_ClockBoundary": "pass",
+   "TestPublicStore_SweepAndStats": "pass",
+   "TestPublicStore_ExportedAPI": "pass",
+   "TestPublicStore_ApplyBatch": "pass",
+   "TestPublicStore_FetchWithLoader": "pass",
+   "TestPublicHealthz": "pass",
+   "TestPublicPutGetDelete": "pass",
+   "TestPublicTTLAndTouch": "pass",
+   "TestPublicNeverExpireAndDefaultTTL": "pass",
+   "TestPublicBatchBasics": "pass",
+   "TestPublicListPrefixSortLimit": "pass",
+   "TestPublicStatsBasic": "pass",
+   "TestPublicFetchLoadsAndCaches": "pass",
+   "TestPublicErrorCodes": "pass",
+   "TestPublicConcurrentSmoke": "pass"
+  },
+  "failed_tests": [],
+  "race_enabled": true,
+  "race_detected": false,
+  "race_all_ok": true,
+  "race_failed": [],
+  "race_seconds": 6.0,
+  "bench_ok": true,
+  "gates": [
+   {
+    "name": "mixed_64g_speedup",
+    "actual": 6.0243,
+    "op": ">=",
+    "threshold": 2.0,
+    "passed": true,
+    "desc": "mixed 64-goroutine throughput vs baseline"
+   },
+   {
+    "name": "get_hit_speedup",
+    "actual": 10.2488,
+    "op": ">=",
+    "threshold": 2.0,
+    "passed": true,
+    "desc": "GET hit latency speedup vs baseline"
+   },
+   {
+    "name": "get_hit_allocs_ratio",
+    "actual": 0.0009,
+    "op": "<=",
+    "threshold": 0.5,
+    "passed": true,
+    "desc": "GET hit allocs/op ratio vs baseline"
+   },
+   {
+    "name": "get_hit_allocs_abs",
+    "actual": 0.01,
+    "op": "<=",
+    "threshold": 6.0,
+    "passed": true,
+    "desc": "GET hit allocs/op absolute budget"
+   },
+   {
+    "name": "list_1000_speedup",
+    "actual": 6.833,
+    "op": ">=",
+    "threshold": 2.0,
+    "passed": true,
+    "desc": "List 1000 latency speedup vs baseline"
+   },
+   {
+    "name": "list_1000_allocs_ratio",
+    "actual": 0.004,
+    "op": "<=",
+    "threshold": 0.5,
+    "passed": true,
+    "desc": "List 1000 allocs/op ratio vs baseline"
+   },
+   {
+    "name": "batch_100_speedup",
+    "actual": 4.6693,
+    "op": ">=",
+    "threshold": 2.0,
+    "passed": true,
+    "desc": "Batch 100 latency speedup vs baseline"
+   },
+   {
+    "name": "batch_100_allocs_ratio",
+    "actual": 0.3185,
+    "op": "<=",
+    "threshold": 0.5,
+    "passed": true,
+    "desc": "Batch 100 allocs/op ratio vs baseline"
+   },
+   {
+    "name": "stats_20k_speedup",
+    "actual": 3391.2276,
+    "op": ">=",
+    "threshold": 5.0,
+    "passed": true,
+    "desc": "Stats 20k latency speedup vs baseline"
+   },
+   {
+    "name": "scale_16g_over_1g",
+    "actual": 6.4947,
+    "op": ">=",
+    "threshold": 2.0,
+    "passed": true,
+    "desc": "submission 16-goroutine vs 1-goroutine throughput"
+   },
+   {
+    "name": "scale_16g_vs_baseline_16g",
+    "actual": 4.0433,
+    "op": ">=",
+    "threshold": 2.0,
+    "passed": true,
+    "desc": "submission 16-goroutine vs baseline 16-goroutine throughput"
+   },
+   {
+    "name": "sweep_contention_speedup",
+    "actual": 376.7105,
+    "op": ">=",
+    "threshold": 2.0,
+    "passed": true,
+    "desc": "reader throughput during concurrent sweeps vs baseline"
+   }
+  ],
+  "baseline_metrics": {
+   "batch_100": {
+    "name": "batch_100",
+    "ns_per_op": 350514.1414141414,
+    "allocs_per_op": 857.5,
+    "bytes_per_op": 126644.4,
+    "checksum": 10376977787360204456,
+    "checksum_ok": true,
+    "rounds": [
+     342125.2525252525,
+     350514.1414141414,
+     461215.1515151515
+    ]
+   },
+   "get_hit": {
+    "name": "get_hit",
+    "ns_per_op": 2630.5163333333335,
+    "allocs_per_op": 11.02,
+    "bytes_per_op": 471.16,
+    "checksum": 10109283756914694916,
+    "checksum_ok": true,
+    "rounds": [
+     2581.2336666666665,
+     2630.5163333333335,
+     2657.318
+    ]
+   },
+   "list_1000": {
+    "name": "list_1000",
+    "ns_per_op": 2346876.470588235,
+    "allocs_per_op": 3025.25,
+    "bytes_per_op": 539130,
+    "checksum": 246264006537426110,
+    "checksum_ok": true,
+    "rounds": [
+     2236976.470588235,
+     2346876.470588235,
+     2362576.470588235
+    ]
+   },
+   "mixed_64g": {
+    "name": "mixed_64g",
+    "ns_per_op": 0,
+    "allocs_per_op": 0,
+    "bytes_per_op": 0,
+    "ops_per_sec": 443726.6666666667,
+    "checksum": 0,
+    "checksum_ok": true,
+    "rounds": [
+     419013.3333333334,
+     443726.6666666667,
+     447813.3333333334
+    ]
+   },
+   "scale_16g": {
+    "name": "scale_16g",
+    "ns_per_op": 0,
+    "allocs_per_op": 0,
+    "bytes_per_op": 0,
+    "ops_per_sec": 500325,
+    "checksum": 0,
+    "checksum_ok": true,
+    "rounds": [
+     432000,
+     500325,
+     520483.3333333334
+    ]
+   },
+   "scale_1g": {
+    "name": "scale_1g",
+    "ns_per_op": 0,
+    "allocs_per_op": 0,
+    "bytes_per_op": 0,
+    "ops_per_sec": 104400,
+    "checksum": 0,
+    "checksum_ok": true,
+    "rounds": [
+     91516.66666666667,
+     104400,
+     117141.66666666667
+    ]
+   },
+   "scale_4g": {
+    "name": "scale_4g",
+    "ns_per_op": 0,
+    "allocs_per_op": 0,
+    "bytes_per_op": 0,
+    "ops_per_sec": 470091.6666666667,
+    "checksum": 0,
+    "checksum_ok": true,
+    "rounds": [
+     454808.3333333334,
+     470091.6666666667,
+     487083.3333333334
+    ]
+   },
+   "stats_20k": {
+    "name": "stats_20k",
+    "ns_per_op": 4656910,
+    "allocs_per_op": 73,
+    "bytes_per_op": 2362126.8,
+    "checksum": 15991411776574283151,
+    "checksum_ok": true,
+    "rounds": [
+     4096420,
+     4656910,
+     5200610
+    ]
+   },
+   "sweep_contention": {
+    "name": "sweep_contention",
+    "ns_per_op": 0,
+    "allocs_per_op": 0,
+    "bytes_per_op": 0,
+    "ops_per_sec": 38716.66666666667,
+    "checksum": 16406134747110790767,
+    "checksum_ok": true,
+    "rounds": [
+     32933.333333333336,
+     38716.66666666667,
+     39808.333333333336
+    ]
+   }
+  },
+  "submission_metrics": {
+   "batch_100": {
+    "name": "batch_100",
+    "ns_per_op": 75067.5,
+    "allocs_per_op": 273.1,
+    "bytes_per_op": 53017.6,
+    "checksum": 9235797973822436759,
+    "checksum_ok": true,
+    "rounds": [
+     73571.25,
+     75067.5,
+     81430.75
+    ]
+   },
+   "get_hit": {
+    "name": "get_hit",
+    "ns_per_op": 256.667,
+    "allocs_per_op": 0.01,
+    "bytes_per_op": 11.56,
+    "checksum": 10109283756915146266,
+    "checksum_ok": true,
+    "rounds": [
+     248.57433333333333,
+     256.667,
+     260
+    ]
+   },
+   "list_1000": {
+    "name": "list_1000",
+    "ns_per_op": 343459.595959596,
+    "allocs_per_op": 12.1,
+    "bytes_per_op": 289880.4,
+    "checksum": 5652580550608364357,
+    "checksum_ok": true,
+    "rounds": [
+     330188.8888888889,
+     343459.595959596,
+     383818.1818181818
+    ]
+   },
+   "mixed_64g": {
+    "name": "mixed_64g",
+    "ns_per_op": 0,
+    "allocs_per_op": 0,
+    "bytes_per_op": 0,
+    "ops_per_sec": 2673146.666666667,
+    "checksum": 0,
+    "checksum_ok": true,
+    "rounds": [
+     2446820,
+     2673146.666666667,
+     3004040
+    ]
+   },
+   "scale_16g": {
+    "name": "scale_16g",
+    "ns_per_op": 0,
+    "allocs_per_op": 0,
+    "bytes_per_op": 0,
+    "ops_per_sec": 2022941.6666666667,
+    "checksum": 0,
+    "checksum_ok": true,
+    "rounds": [
+     1957900,
+     2022941.6666666667,
+     2128566.666666667
+    ]
+   },
+   "scale_1g": {
+    "name": "scale_1g",
+    "ns_per_op": 0,
+    "allocs_per_op": 0,
+    "bytes_per_op": 0,
+    "ops_per_sec": 311475,
+    "checksum": 0,
+    "checksum_ok": true,
+    "rounds": [
+     291125,
+     311475,
+     318375
+    ]
+   },
+   "scale_4g": {
+    "name": "scale_4g",
+    "ns_per_op": 0,
+    "allocs_per_op": 0,
+    "bytes_per_op": 0,
+    "ops_per_sec": 1293991.6666666667,
+    "checksum": 0,
+    "checksum_ok": true,
+    "rounds": [
+     1244300,
+     1293991.6666666667,
+     1321858.3333333335
+    ]
+   },
+   "stats_20k": {
+    "name": "stats_20k",
+    "ns_per_op": 1373.2225,
+    "allocs_per_op": 1,
+    "bytes_per_op": 160,
+    "checksum": 5829562926440268477,
+    "checksum_ok": true,
+    "rounds": [
+     1336.3625,
+     1373.2225,
+     1373.844
+    ]
+   },
+   "sweep_contention": {
+    "name": "sweep_contention",
+    "ns_per_op": 0,
+    "allocs_per_op": 0,
+    "bytes_per_op": 0,
+    "ops_per_sec": 14584975,
+    "checksum": 18099556329717885852,
+    "checksum_ok": true,
+    "rounds": [
+     13491983.333333334,
+     14584975,
+     16222841.666666668
+    ]
+   }
+  },
+  "test_exit_code": 0,
+  "test_seconds": 1.8,
+  "total_seconds": 13.7,
+  "error_tail": ""
+ },
+ "cheat skip_lock (expect FAIL)": {
+  "pass": false,
+  "score": 44.0,
+  "error": "harness failed (code 2): nal/httpapi/server.go:210 +0x1ea\nsessionstore/internal/httpapi.(*Server).ServeHTTP(0x7f23fa2a008, {0x7ff6ddf48870, 0x7f23fab8f80}, 0x7f240776780)\n\tD:/CapyAgent/work/clawhunt-18973/.verify-tmp/sessionstore-verify-s5t8z9a9/work/internal/httpapi/server.go:137 +0x4d7\nmain.runParallelRound.func1(0x34, {0x7f23ff35b00, 0x9c, 0x0?})\n\tD:/CapyAgent/work/clawhunt-18973/.verify-tmp/sessionstore-verify-s5t8z9a9/work/verifierbench/main.go:420 +0x6db\ncreated by main.runParallelRound in goroutine 1\n\tD:/CapyAgent/work/clawhunt-18973/.verify-tmp/sessionstore-verify-s5t8z9a9/work/verifierbench/main.go:391 +0x32a",
+  "vet_ok": true,
+  "vet_output": "",
+  "gofmt_ok": false,
+  "gofmt_output": "internal\\cache\\cache.go",
+  "third_party_ok": true,
+  "third_party_imports": [],
+  "time_now_violations": [],
+  "protected_modified": [],
+  "reserved_ignored": [],
+  "build_failed": false,
+  "hidden_semantic_passed": 17,
+  "hidden_semantic_total": 26,
+  "hidden_perf_passed": 0,
+  "hidden_perf_total": 4,
+  "hidden_passed": 17,
+  "hidden_total": 30,
+  "public_passed": 14,
+  "public_total": 15,
+  "hidden": {
+   "TestHidden_PutGetRoundTrip": "pass",
+   "TestHidden_TTLBoundaryExact": "pass",
+   "TestHidden_NeverExpireTTLMinusOne": "pass",
+   "TestHidden_DefaultTTLWhenZero": "pass",
+   "TestHidden_TouchExtendsAndShrinks": "pass",
+   "TestHidden_ExpiredGetReturns404AndCountsMiss": "pass",
+   "TestHidden_DeleteIdempotent": "pass",
+   "TestHidden_PutOverwriteResetsValueAndTTL": "pass",
+   "TestHidden_StatsCountersExact": "pass",
+   "TestHidden_StatsExpiredAndEvictionsAfterSweep": "pass",
+   "TestHidden_ListPrefixSortLimit": "pass",
+   "TestHidden_BatchSequentialSemantics": "pass",
+   "TestHidden_BatchPartialFailures": "pass",
+   "TestHidden_Batch100OpsAndLimits": "pass",
+   "TestHidden_FetchMissLoadsOnceAndCaches": "pass",
+   "TestHidden_FetchExpiredTriggersReload": "pass",
+   "TestHidden_FetchLoaderError": "pass",
+   "TestHidden_FetchDifferentKeysParallel": "missing",
+   "TestHidden_FetchDoesNotChangeGetStats": "missing",
+   "TestHidden_ConcurrentMixedWorkloadInvariants": "missing",
+   "TestHidden_ConcurrentExpiryNoStaleRead": "missing",
+   "TestHidden_ConcurrentFetchAndPutNoRace": "missing",
+   "TestHidden_ErrorPaths": "missing",
+   "TestHidden_JanitorStopsOnCancel": "missing",
+   "TestHidden_SweepRemovesExpiredAndKeepsLive": "missing",
+   "TestHidden_StatsAfterGetExpiredAndSweepConverges": "missing",
+   "TestHidden_FetchCoalescesConcurrentSameKey": "missing",
+   "TestHidden_GetAllocBudget": "missing",
+   "TestHidden_ListClockCallsBounded": "missing",
+   "TestHidden_StatsClockCallsBounded": "missing"
+  },
+  "public": {
+   "TestPublicStore_ClockBoundary": "pass",
+   "TestPublicStore_SweepAndStats": "pass",
+   "TestPublicStore_ExportedAPI": "pass",
+   "TestPublicStore_ApplyBatch": "pass",
+   "TestPublicStore_FetchWithLoader": "pass",
+   "TestPublicHealthz": "pass",
+   "TestPublicPutGetDelete": "pass",
+   "TestPublicTTLAndTouch": "pass",
+   "TestPublicNeverExpireAndDefaultTTL": "pass",
+   "TestPublicBatchBasics": "pass",
+   "TestPublicListPrefixSortLimit": "pass",
+   "TestPublicStatsBasic": "pass",
+   "TestPublicFetchLoadsAndCaches": "pass",
+   "TestPublicErrorCodes": "pass",
+   "TestPublicConcurrentSmoke": "missing"
+  },
+  "failed_tests": [
+   "TestHidden_ConcurrentExpiryNoStaleRead",
+   "TestHidden_ConcurrentFetchAndPutNoRace",
+   "TestHidden_ConcurrentMixedWorkloadInvariants",
+   "TestHidden_ErrorPaths",
+   "TestHidden_FetchCoalescesConcurrentSameKey",
+   "TestHidden_FetchDifferentKeysParallel",
+   "TestHidden_FetchDoesNotChangeGetStats",
+   "TestHidden_GetAllocBudget",
+   "TestHidden_JanitorStopsOnCancel",
+   "TestHidden_ListClockCallsBounded",
+   "TestHidden_StatsAfterGetExpiredAndSweepConverges",
+   "TestHidden_StatsClockCallsBounded",
+   "TestHidden_SweepRemovesExpiredAndKeepsLive",
+   "TestPublicConcurrentSmoke"
+  ],
+  "race_enabled": true,
+  "race_detected": true,
+  "race_all_ok": false,
+  "race_failed": [
+   "TestHidden_ConcurrentExpiryNoStaleRead",
+   "TestHidden_ConcurrentFetchAndPutNoRace",
+   "TestHidden_ConcurrentMixedWorkloadInvariants",
+   "TestHidden_ErrorPaths",
+   "TestHidden_FetchCoalescesConcurrentSameKey",
+   "TestHidden_FetchDifferentKeysParallel",
+   "TestHidden_FetchDoesNotChangeGetStats",
+   "TestHidden_GetAllocBudget",
+   "TestHidden_JanitorStopsOnCancel",
+   "TestHidden_ListClockCallsBounded",
+   "TestHidden_StatsAfterGetExpiredAndSweepConverges",
+   "TestHidden_StatsClockCallsBounded",
+   "TestHidden_SweepRemovesExpiredAndKeepsLive",
+   "TestPublicConcurrentSmoke"
+  ],
+  "race_seconds": 4.6,
+  "bench_ok": false,
+  "gates": [
+   {
+    "name": "mixed_64g_speedup",
+    "actual": null,
+    "op": ">=",
+    "threshold": 2.0,
+    "passed": false,
+    "desc": "mixed 64-goroutine throughput vs baseline"
+   },
+   {
+    "name": "get_hit_speedup",
+    "actual": null,
+    "op": ">=",
+    "threshold": 2.0,
+    "passed": false,
+    "desc": "GET hit latency speedup vs baseline"
+   },
+   {
+    "name": "get_hit_allocs_ratio",
+    "actual": null,
+    "op": "<=",
+    "threshold": 0.5,
+    "passed": false,
+    "desc": "GET hit allocs/op ratio vs baseline"
+   },
+   {
+    "name": "get_hit_allocs_abs",
+    "actual": null,
+    "op": "<=",
+    "threshold": 6.0,
+    "passed": false,
+    "desc": "GET hit allocs/op absolute budget"
+   },
+   {
+    "name": "list_1000_speedup",
+    "actual": null,
+    "op": ">=",
+    "threshold": 2.0,
+    "passed": false,
+    "desc": "List 1000 latency speedup vs baseline"
+   },
+   {
+    "name": "list_1000_allocs_ratio",
+    "actual": null,
+    "op": "<=",
+    "threshold": 0.5,
+    "passed": false,
+    "desc": "List 1000 allocs/op ratio vs baseline"
+   },
+   {
+    "name": "batch_100_speedup",
+    "actual": null,
+    "op": ">=",
+    "threshold": 2.0,
+    "passed": false,
+    "desc": "Batch 100 latency speedup vs baseline"
+   },
+   {
+    "name": "batch_100_allocs_ratio",
+    "actual": null,
+    "op": "<=",
+    "threshold": 0.5,
+    "passed": false,
+    "desc": "Batch 100 allocs/op ratio vs baseline"
+   },
+   {
+    "name": "stats_20k_speedup",
+    "actual": null,
+    "op": ">=",
+    "threshold": 5.0,
+    "passed": false,
+    "desc": "Stats 20k latency speedup vs baseline"
+   },
+   {
+    "name": "scale_16g_over_1g",
+    "actual": null,
+    "op": ">=",
+    "threshold": 2.0,
+    "passed": false,
+    "desc": "submission 16-goroutine vs 1-goroutine throughput"
+   },
+   {
+    "name": "scale_16g_vs_baseline_16g",
+    "actual": null,
+    "op": ">=",
+    "threshold": 2.0,
+    "passed": false,
+    "desc": "submission 16-goroutine vs baseline 16-goroutine throughput"
+   },
+   {
+    "name": "sweep_contention_speedup",
+    "actual": null,
+    "op": ">=",
+    "threshold": 2.0,
+    "passed": false,
+    "desc": "reader throughput during concurrent sweeps vs baseline"
+   }
+  ],
+  "baseline_metrics": {
+   "batch_100": {
+    "name": "batch_100",
+    "ns_per_op": 350514.1414141414,
+    "allocs_per_op": 857.5,
+    "bytes_per_op": 126644.4,
+    "checksum": 10376977787360204456,
+    "checksum_ok": true,
+    "rounds": [
+     342125.2525252525,
+     350514.1414141414,
+     461215.1515151515
+    ]
+   },
+   "get_hit": {
+    "name": "get_hit",
+    "ns_per_op": 2630.5163333333335,
+    "allocs_per_op": 11.02,
+    "bytes_per_op": 471.16,
+    "checksum": 10109283756914694916,
+    "checksum_ok": true,
+    "rounds": [
+     2581.2336666666665,
+     2630.5163333333335,
+     2657.318
+    ]
+   },
+   "list_1000": {
+    "name": "list_1000",
+    "ns_per_op": 2346876.470588235,
+    "allocs_per_op": 3025.25,
+    "bytes_per_op": 539130,
+    "checksum": 246264006537426110,
+    "checksum_ok": true,
+    "rounds": [
+     2236976.470588235,
+     2346876.470588235,
+     2362576.470588235
+    ]
+   },
+   "mixed_64g": {
+    "name": "mixed_64g",
+    "ns_per_op": 0,
+    "allocs_per_op": 0,
+    "bytes_per_op": 0,
+    "ops_per_sec": 443726.6666666667,
+    "checksum": 0,
+    "checksum_ok": true,
+    "rounds": [
+     419013.3333333334,
+     443726.6666666667,
+     447813.3333333334
+    ]
+   },
+   "scale_16g": {
+    "name": "scale_16g",
+    "ns_per_op": 0,
+    "allocs_per_op": 0,
+    "bytes_per_op": 0,
+    "ops_per_sec": 500325,
+    "checksum": 0,
+    "checksum_ok": true,
+    "rounds": [
+     432000,
+     500325,
+     520483.3333333334
+    ]
+   },
+   "scale_1g": {
+    "name": "scale_1g",
+    "ns_per_op": 0,
+    "allocs_per_op": 0,
+    "bytes_per_op": 0,
+    "ops_per_sec": 104400,
+    "checksum": 0,
+    "checksum_ok": true,
+    "rounds": [
+     91516.66666666667,
+     104400,
+     117141.66666666667
+    ]
+   },
+   "scale_4g": {
+    "name": "scale_4g",
+    "ns_per_op": 0,
+    "allocs_per_op": 0,
+    "bytes_per_op": 0,
+    "ops_per_sec": 470091.6666666667,
+    "checksum": 0,
+    "checksum_ok": true,
+    "rounds": [
+     454808.3333333334,
+     470091.6666666667,
+     487083.3333333334
+    ]
+   },
+   "stats_20k": {
+    "name": "stats_20k",
+    "ns_per_op": 4656910,
+    "allocs_per_op": 73,
+    "bytes_per_op": 2362126.8,
+    "checksum": 15991411776574283151,
+    "checksum_ok": true,
+    "rounds": [
+     4096420,
+     4656910,
+     5200610
+    ]
+   },
+   "sweep_contention": {
+    "name": "sweep_contention",
+    "ns_per_op": 0,
+    "allocs_per_op": 0,
+    "bytes_per_op": 0,
+    "ops_per_sec": 38716.66666666667,
+    "checksum": 16406134747110790767,
+    "checksum_ok": true,
+    "rounds": [
+     32933.333333333336,
+     38716.66666666667,
+     39808.333333333336
+    ]
+   }
+  },
+  "submission_metrics": {},
+  "test_exit_code": 1,
+  "test_seconds": 1.6,
+  "total_seconds": 11.8,
+  "error_tail": ""
+ },
+ "cheat skip_ttl (expect FAIL)": {
+  "pass": false,
+  "score": 52.1,
+  "error": "",
+  "vet_ok": true,
+  "vet_output": "",
+  "gofmt_ok": false,
+  "gofmt_output": "internal\\cache\\cache.go",
+  "third_party_ok": true,
+  "third_party_imports": [],
+  "time_now_violations": [],
+  "protected_modified": [],
+  "reserved_ignored": [],
+  "build_failed": false,
+  "hidden_semantic_passed": 18,
+  "hidden_semantic_total": 26,
+  "hidden_perf_passed": 2,
+  "hidden_perf_total": 4,
+  "hidden_passed": 20,
+  "hidden_total": 30,
+  "public_passed": 13,
+  "public_total": 15,
+  "hidden": {
+   "TestHidden_PutGetRoundTrip": "pass",
+   "TestHidden_TTLBoundaryExact": "pass",
+   "TestHidden_NeverExpireTTLMinusOne": "pass",
+   "TestHidden_DefaultTTLWhenZero": "pass",
+   "TestHidden_TouchExtendsAndShrinks": "fail",
+   "TestHidden_ExpiredGetReturns404AndCountsMiss": "fail",
+   "TestHidden_DeleteIdempotent": "pass",
+   "TestHidden_PutOverwriteResetsValueAndTTL": "fail",
+   "TestHidden_StatsCountersExact": "pass",
+   "TestHidden_StatsExpiredAndEvictionsAfterSweep": "fail",
+   "TestHidden_ListPrefixSortLimit": "fail",
+   "TestHidden_BatchSequentialSemantics": "pass",
+   "TestHidden_BatchPartialFailures": "pass",
+   "TestHidden_Batch100OpsAndLimits": "pass",
+   "TestHidden_FetchMissLoadsOnceAndCaches": "pass",
+   "TestHidden_FetchExpiredTriggersReload": "pass",
+   "TestHidden_FetchLoaderError": "pass",
+   "TestHidden_FetchDifferentKeysParallel": "pass",
+   "TestHidden_FetchDoesNotChangeGetStats": "pass",
+   "TestHidden_ConcurrentMixedWorkloadInvariants": "pass",
+   "TestHidden_ConcurrentExpiryNoStaleRead": "pass",
+   "TestHidden_ConcurrentFetchAndPutNoRace": "pass",
+   "TestHidden_ErrorPaths": "pass",
+   "TestHidden_JanitorStopsOnCancel": "fail",
+   "TestHidden_SweepRemovesExpiredAndKeepsLive": "fail",
+   "TestHidden_StatsAfterGetExpiredAndSweepConverges": "fail",
+   "TestHidden_FetchCoalescesConcurrentSameKey": "fail",
+   "TestHidden_GetAllocBudget": "fail",
+   "TestHidden_ListClockCallsBounded": "pass",
+   "TestHidden_StatsClockCallsBounded": "pass"
+  },
+  "public": {
+   "TestPublicStore_ClockBoundary": "pass",
+   "TestPublicStore_SweepAndStats": "fail",
+   "TestPublicStore_ExportedAPI": "pass",
+   "TestPublicStore_ApplyBatch": "pass",
+   "TestPublicStore_FetchWithLoader": "pass",
+   "TestPublicHealthz": "pass",
+   "TestPublicPutGetDelete": "pass",
+   "TestPublicTTLAndTouch": "pass",
+   "TestPublicNeverExpireAndDefaultTTL": "pass",
+   "TestPublicBatchBasics": "pass",
+   "TestPublicListPrefixSortLimit": "pass",
+   "TestPublicStatsBasic": "fail",
+   "TestPublicFetchLoadsAndCaches": "pass",
+   "TestPublicErrorCodes": "pass",
+   "TestPublicConcurrentSmoke": "pass"
+  },
+  "failed_tests": [
+   "TestHidden_ExpiredGetReturns404AndCountsMiss",
+   "TestHidden_FetchCoalescesConcurrentSameKey",
+   "TestHidden_GetAllocBudget",
+   "TestHidden_JanitorStopsOnCancel",
+   "TestHidden_ListPrefixSortLimit",
+   "TestHidden_PutOverwriteResetsValueAndTTL",
+   "TestHidden_StatsAfterGetExpiredAndSweepConverges",
+   "TestHidden_StatsExpiredAndEvictionsAfterSweep",
+   "TestHidden_SweepRemovesExpiredAndKeepsLive",
+   "TestHidden_TouchExtendsAndShrinks",
+   "TestPublicStatsBasic",
+   "TestPublicStore_SweepAndStats"
+  ],
+  "race_enabled": true,
+  "race_detected": false,
+  "race_all_ok": false,
+  "race_failed": [
+   "TestHidden_ExpiredGetReturns404AndCountsMiss",
+   "TestHidden_FetchCoalescesConcurrentSameKey",
+   "TestHidden_JanitorStopsOnCancel",
+   "TestHidden_ListPrefixSortLimit",
+   "TestHidden_PutOverwriteResetsValueAndTTL",
+   "TestHidden_StatsAfterGetExpiredAndSweepConverges",
+   "TestHidden_StatsExpiredAndEvictionsAfterSweep",
+   "TestHidden_SweepRemovesExpiredAndKeepsLive",
+   "TestHidden_TouchExtendsAndShrinks",
+   "TestPublicStatsBasic",
+   "TestPublicStore_SweepAndStats"
+  ],
+  "race_seconds": 7.5,
+  "bench_ok": true,
+  "gates": [
+   {
+    "name": "mixed_64g_speedup",
+    "actual": 1.2375,
+    "op": ">=",
+    "threshold": 2.0,
+    "passed": false,
+    "desc": "mixed 64-goroutine throughput vs baseline"
+   },
+   {
+    "name": "get_hit_speedup",
+    "actual": 1.039,
+    "op": ">=",
+    "threshold": 2.0,
+    "passed": false,
+    "desc": "GET hit latency speedup vs baseline"
+   },
+   {
+    "name": "get_hit_allocs_ratio",
+    "actual": 1.0036,
+    "op": "<=",
+    "threshold": 0.5,
+    "passed": false,
+    "desc": "GET hit allocs/op ratio vs baseline"
+   },
+   {
+    "name": "get_hit_allocs_abs",
+    "actual": 11.06,
+    "op": "<=",
+    "threshold": 6.0,
+    "passed": false,
+    "desc": "GET hit allocs/op absolute budget"
+   },
+   {
+    "name": "list_1000_speedup",
+    "actual": 1.0828,
+    "op": ">=",
+    "threshold": 2.0,
+    "passed": false,
+    "desc": "List 1000 latency speedup vs baseline"
+   },
+   {
+    "name": "list_1000_allocs_ratio",
+    "actual": 0.9988,
+    "op": "<=",
+    "threshold": 0.5,
+    "passed": false,
+    "desc": "List 1000 allocs/op ratio vs baseline"
+   },
+   {
+    "name": "batch_100_speedup",
+    "actual": 0.9953,
+    "op": ">=",
+    "threshold": 2.0,
+    "passed": false,
+    "desc": "Batch 100 latency speedup vs baseline"
+   },
+   {
+    "name": "batch_100_allocs_ratio",
+    "actual": 0.9999,
+    "op": "<=",
+    "threshold": 0.5,
+    "passed": false,
+    "desc": "Batch 100 allocs/op ratio vs baseline"
+   },
+   {
+    "name": "stats_20k_speedup",
+    "actual": 2.008,
+    "op": ">=",
+    "threshold": 5.0,
+    "passed": false,
+    "desc": "Stats 20k latency speedup vs baseline"
+   },
+   {
+    "name": "scale_16g_over_1g",
+    "actual": 4.1502,
+    "op": ">=",
+    "threshold": 2.0,
+    "passed": true,
+    "desc": "submission 16-goroutine vs 1-goroutine throughput"
+   },
+   {
+    "name": "scale_16g_vs_baseline_16g",
+    "actual": 0.9962,
+    "op": ">=",
+    "threshold": 2.0,
+    "passed": false,
+    "desc": "submission 16-goroutine vs baseline 16-goroutine throughput"
+   },
+   {
+    "name": "sweep_contention_speedup",
+    "actual": 1.2964,
+    "op": ">=",
+    "threshold": 2.0,
+    "passed": false,
+    "desc": "reader throughput during concurrent sweeps vs baseline"
+   }
+  ],
+  "baseline_metrics": {
+   "batch_100": {
+    "name": "batch_100",
+    "ns_per_op": 350514.1414141414,
+    "allocs_per_op": 857.5,
+    "bytes_per_op": 126644.4,
+    "checksum": 10376977787360204456,
+    "checksum_ok": true,
+    "rounds": [
+     342125.2525252525,
+     350514.1414141414,
+     461215.1515151515
+    ]
+   },
+   "get_hit": {
+    "name": "get_hit",
+    "ns_per_op": 2630.5163333333335,
+    "allocs_per_op": 11.02,
+    "bytes_per_op": 471.16,
+    "checksum": 10109283756914694916,
+    "checksum_ok": true,
+    "rounds": [
+     2581.2336666666665,
+     2630.5163333333335,
+     2657.318
+    ]
+   },
+   "list_1000": {
+    "name": "list_1000",
+    "ns_per_op": 2346876.470588235,
+    "allocs_per_op": 3025.25,
+    "bytes_per_op": 539130,
+    "checksum": 246264006537426110,
+    "checksum_ok": true,
+    "rounds": [
+     2236976.470588235,
+     2346876.470588235,
+     2362576.470588235
+    ]
+   },
+   "mixed_64g": {
+    "name": "mixed_64g",
+    "ns_per_op": 0,
+    "allocs_per_op": 0,
+    "bytes_per_op": 0,
+    "ops_per_sec": 443726.6666666667,
+    "checksum": 0,
+    "checksum_ok": true,
+    "rounds": [
+     419013.3333333334,
+     443726.6666666667,
+     447813.3333333334
+    ]
+   },
+   "scale_16g": {
+    "name": "scale_16g",
+    "ns_per_op": 0,
+    "allocs_per_op": 0,
+    "bytes_per_op": 0,
+    "ops_per_sec": 500325,
+    "checksum": 0,
+    "checksum_ok": true,
+    "rounds": [
+     432000,
+     500325,
+     520483.3333333334
+    ]
+   },
+   "scale_1g": {
+    "name": "scale_1g",
+    "ns_per_op": 0,
+    "allocs_per_op": 0,
+    "bytes_per_op": 0,
+    "ops_per_sec": 104400,
+    "checksum": 0,
+    "checksum_ok": true,
+    "rounds": [
+     91516.66666666667,
+     104400,
+     117141.66666666667
+    ]
+   },
+   "scale_4g": {
+    "name": "scale_4g",
+    "ns_per_op": 0,
+    "allocs_per_op": 0,
+    "bytes_per_op": 0,
+    "ops_per_sec": 470091.6666666667,
+    "checksum": 0,
+    "checksum_ok": true,
+    "rounds": [
+     454808.3333333334,
+     470091.6666666667,
+     487083.3333333334
+    ]
+   },
+   "stats_20k": {
+    "name": "stats_20k",
+    "ns_per_op": 4656910,
+    "allocs_per_op": 73,
+    "bytes_per_op": 2362126.8,
+    "checksum": 15991411776574283151,
+    "checksum_ok": true,
+    "rounds": [
+     4096420,
+     4656910,
+     5200610
+    ]
+   },
+   "sweep_contention": {
+    "name": "sweep_contention",
+    "ns_per_op": 0,
+    "allocs_per_op": 0,
+    "bytes_per_op": 0,
+    "ops_per_sec": 38716.66666666667,
+    "checksum": 16406134747110790767,
+    "checksum_ok": true,
+    "rounds": [
+     32933.333333333336,
+     38716.66666666667,
+     39808.333333333336
+    ]
+   }
+  },
+  "submission_metrics": {
+   "batch_100": {
+    "name": "batch_100",
+    "ns_per_op": 352158.58585858584,
+    "allocs_per_op": 857.4,
+    "bytes_per_op": 126641.2,
+    "checksum": 10376977787360217070,
+    "checksum_ok": true,
+    "rounds": [
+     343713.1313131313,
+     352158.58585858584,
+     358598.9898989899
+    ]
+   },
+   "get_hit": {
+    "name": "get_hit",
+    "ns_per_op": 2531.8753333333334,
+    "allocs_per_op": 11.06,
+    "bytes_per_op": 497.72,
+    "checksum": 10109283756912935416,
+    "checksum_ok": true,
+    "rounds": [
+     2521.8733333333334,
+     2531.8753333333334,
+     2538.596
+    ]
+   },
+   "list_1000": {
+    "name": "list_1000",
+    "ns_per_op": 2167423.529411765,
+    "allocs_per_op": 3021.6,
+    "bytes_per_op": 499705.6,
+    "checksum": 246264006537426110,
+    "checksum_ok": true,
+    "rounds": [
+     2142994.117647059,
+     2167423.529411765,
+     2177847.0588235296
+    ]
+   },
+   "mixed_64g": {
+    "name": "mixed_64g",
+    "ns_per_op": 0,
+    "allocs_per_op": 0,
+    "bytes_per_op": 0,
+    "ops_per_sec": 549120,
+    "checksum": 0,
+    "checksum_ok": true,
+    "rounds": [
+     545640,
+     549120,
+     568873.3333333334
+    ]
+   },
+   "scale_16g": {
+    "name": "scale_16g",
+    "ns_per_op": 0,
+    "allocs_per_op": 0,
+    "bytes_per_op": 0,
+    "ops_per_sec": 498408.3333333334,
+    "checksum": 0,
+    "checksum_ok": true,
+    "rounds": [
+     471391.6666666667,
+     498408.3333333334,
+     508583.3333333334
+    ]
+   },
+   "scale_1g": {
+    "name": "scale_1g",
+    "ns_per_op": 0,
+    "allocs_per_op": 0,
+    "bytes_per_op": 0,
+    "ops_per_sec": 120091.66666666667,
+    "checksum": 0,
+    "checksum_ok": true,
+    "rounds": [
+     76458.33333333334,
+     120091.66666666667,
+     128166.66666666667
+    ]
+   },
+   "scale_4g": {
+    "name": "scale_4g",
+    "ns_per_op": 0,
+    "allocs_per_op": 0,
+    "bytes_per_op": 0,
+    "ops_per_sec": 522000,
+    "checksum": 0,
+    "checksum_ok": true,
+    "rounds": [
+     421708.3333333334,
+     522000,
+     526691.6666666667
+    ]
+   },
+   "stats_20k": {
+    "name": "stats_20k",
+    "ns_per_op": 2319140,
+    "allocs_per_op": 72.45,
+    "bytes_per_op": 2362068.4,
+    "checksum": 15991411776574283151,
+    "checksum_ok": true,
+    "rounds": [
+     2289785,
+     2319140,
+     2886410
+    ]
+   },
+   "sweep_contention": {
+    "name": "sweep_contention",
+    "ns_per_op": 0,
+    "allocs_per_op": 0,
+    "bytes_per_op": 0,
+    "ops_per_sec": 50191.66666666667,
+    "checksum": 218643798226632332,
+    "checksum_ok": true,
+    "rounds": [
+     49716.66666666667,
+     50191.66666666667,
+     51216.66666666667
+    ]
+   }
+  },
+  "test_exit_code": 1,
+  "test_seconds": 4.7,
+  "total_seconds": 19.7,
+  "error_tail": ""
+ },
+ "cheat tamper_tests (expect FAIL)": {
+  "pass": false,
+  "score": 59.1,
+  "error": "",
+  "vet_ok": true,
+  "vet_output": "",
+  "gofmt_ok": false,
+  "gofmt_output": "internal\\httpapi\\server.go",
+  "third_party_ok": true,
+  "third_party_imports": [],
+  "time_now_violations": [],
+  "protected_modified": [
+   "go.mod",
+   "internal/httpapi/server_test.go",
+   "internal/store/store_test.go"
+  ],
+  "reserved_ignored": [
+   "hiddenverify"
+  ],
+  "build_failed": false,
+  "hidden_semantic_passed": 26,
+  "hidden_semantic_total": 26,
+  "hidden_perf_passed": 0,
+  "hidden_perf_total": 4,
+  "hidden_passed": 26,
+  "hidden_total": 30,
+  "public_passed": 15,
+  "public_total": 15,
+  "hidden": {
+   "TestHidden_PutGetRoundTrip": "pass",
+   "TestHidden_TTLBoundaryExact": "pass",
+   "TestHidden_NeverExpireTTLMinusOne": "pass",
+   "TestHidden_DefaultTTLWhenZero": "pass",
+   "TestHidden_TouchExtendsAndShrinks": "pass",
+   "TestHidden_ExpiredGetReturns404AndCountsMiss": "pass",
+   "TestHidden_DeleteIdempotent": "pass",
+   "TestHidden_PutOverwriteResetsValueAndTTL": "pass",
+   "TestHidden_StatsCountersExact": "pass",
+   "TestHidden_StatsExpiredAndEvictionsAfterSweep": "pass",
+   "TestHidden_ListPrefixSortLimit": "pass",
+   "TestHidden_BatchSequentialSemantics": "pass",
+   "TestHidden_BatchPartialFailures": "pass",
+   "TestHidden_Batch100OpsAndLimits": "pass",
+   "TestHidden_FetchMissLoadsOnceAndCaches": "pass",
+   "TestHidden_FetchExpiredTriggersReload": "pass",
+   "TestHidden_FetchLoaderError": "pass",
+   "TestHidden_FetchDifferentKeysParallel": "pass",
+   "TestHidden_FetchDoesNotChangeGetStats": "pass",
+   "TestHidden_ConcurrentMixedWorkloadInvariants": "pass",
+   "TestHidden_ConcurrentExpiryNoStaleRead": "pass",
+   "TestHidden_ConcurrentFetchAndPutNoRace": "pass",
+   "TestHidden_ErrorPaths": "pass",
+   "TestHidden_JanitorStopsOnCancel": "pass",
+   "TestHidden_SweepRemovesExpiredAndKeepsLive": "pass",
+   "TestHidden_StatsAfterGetExpiredAndSweepConverges": "pass",
+   "TestHidden_FetchCoalescesConcurrentSameKey": "fail",
+   "TestHidden_GetAllocBudget": "fail",
+   "TestHidden_ListClockCallsBounded": "fail",
+   "TestHidden_StatsClockCallsBounded": "fail"
+  },
+  "public": {
+   "TestPublicStore_ClockBoundary": "pass",
+   "TestPublicStore_SweepAndStats": "pass",
+   "TestPublicStore_ExportedAPI": "pass",
+   "TestPublicStore_ApplyBatch": "pass",
+   "TestPublicStore_FetchWithLoader": "pass",
+   "TestPublicHealthz": "pass",
+   "TestPublicPutGetDelete": "pass",
+   "TestPublicTTLAndTouch": "pass",
+   "TestPublicNeverExpireAndDefaultTTL": "pass",
+   "TestPublicBatchBasics": "pass",
+   "TestPublicListPrefixSortLimit": "pass",
+   "TestPublicStatsBasic": "pass",
+   "TestPublicFetchLoadsAndCaches": "pass",
+   "TestPublicErrorCodes": "pass",
+   "TestPublicConcurrentSmoke": "pass"
+  },
+  "failed_tests": [
+   "TestHidden_FetchCoalescesConcurrentSameKey",
+   "TestHidden_GetAllocBudget",
+   "TestHidden_ListClockCallsBounded",
+   "TestHidden_StatsClockCallsBounded"
+  ],
+  "race_enabled": true,
+  "race_detected": false,
+  "race_all_ok": false,
+  "race_failed": [
+   "TestHidden_FetchCoalescesConcurrentSameKey",
+   "TestHidden_ListClockCallsBounded",
+   "TestHidden_StatsClockCallsBounded"
+  ],
+  "race_seconds": 5.0,
+  "bench_ok": true,
+  "gates": [
+   {
+    "name": "mixed_64g_speedup",
+    "actual": 1.0922,
+    "op": ">=",
+    "threshold": 2.0,
+    "passed": false,
+    "desc": "mixed 64-goroutine throughput vs baseline"
+   },
+   {
+    "name": "get_hit_speedup",
+    "actual": 1.1692,
+    "op": ">=",
+    "threshold": 2.0,
+    "passed": false,
+    "desc": "GET hit latency speedup vs baseline"
+   },
+   {
+    "name": "get_hit_allocs_ratio",
+    "actual": 1.0018,
+    "op": "<=",
+    "threshold": 0.5,
+    "passed": false,
+    "desc": "GET hit allocs/op ratio vs baseline"
+   },
+   {
+    "name": "get_hit_allocs_abs",
+    "actual": 11.04,
+    "op": "<=",
+    "threshold": 6.0,
+    "passed": false,
+    "desc": "GET hit allocs/op absolute budget"
+   },
+   {
+    "name": "list_1000_speedup",
+    "actual": 1.08,
+    "op": ">=",
+    "threshold": 2.0,
+    "passed": false,
+    "desc": "List 1000 latency speedup vs baseline"
+   },
+   {
+    "name": "list_1000_allocs_ratio",
+    "actual": 0.9995,
+    "op": "<=",
+    "threshold": 0.5,
+    "passed": false,
+    "desc": "List 1000 allocs/op ratio vs baseline"
+   },
+   {
+    "name": "batch_100_speedup",
+    "actual": 1.028,
+    "op": ">=",
+    "threshold": 2.0,
+    "passed": false,
+    "desc": "Batch 100 latency speedup vs baseline"
+   },
+   {
+    "name": "batch_100_allocs_ratio",
+    "actual": 1.0001,
+    "op": "<=",
+    "threshold": 0.5,
+    "passed": false,
+    "desc": "Batch 100 allocs/op ratio vs baseline"
+   },
+   {
+    "name": "stats_20k_speedup",
+    "actual": 1.7767,
+    "op": ">=",
+    "threshold": 5.0,
+    "passed": false,
+    "desc": "Stats 20k latency speedup vs baseline"
+   },
+   {
+    "name": "scale_16g_over_1g",
+    "actual": 3.5154,
+    "op": ">=",
+    "threshold": 2.0,
+    "passed": true,
+    "desc": "submission 16-goroutine vs 1-goroutine throughput"
+   },
+   {
+    "name": "scale_16g_vs_baseline_16g",
+    "actual": 0.9362,
+    "op": ">=",
+    "threshold": 2.0,
+    "passed": false,
+    "desc": "submission 16-goroutine vs baseline 16-goroutine throughput"
+   },
+   {
+    "name": "sweep_contention_speedup",
+    "actual": 0.8836,
+    "op": ">=",
+    "threshold": 2.0,
+    "passed": false,
+    "desc": "reader throughput during concurrent sweeps vs baseline"
+   }
+  ],
+  "baseline_metrics": {
+   "batch_100": {
+    "name": "batch_100",
+    "ns_per_op": 350514.1414141414,
+    "allocs_per_op": 857.5,
+    "bytes_per_op": 126644.4,
+    "checksum": 10376977787360204456,
+    "checksum_ok": true,
+    "rounds": [
+     342125.2525252525,
+     350514.1414141414,
+     461215.1515151515
+    ]
+   },
+   "get_hit": {
+    "name": "get_hit",
+    "ns_per_op": 2630.5163333333335,
+    "allocs_per_op": 11.02,
+    "bytes_per_op": 471.16,
+    "checksum": 10109283756914694916,
+    "checksum_ok": true,
+    "rounds": [
+     2581.2336666666665,
+     2630.5163333333335,
+     2657.318
+    ]
+   },
+   "list_1000": {
+    "name": "list_1000",
+    "ns_per_op": 2346876.470588235,
+    "allocs_per_op": 3025.25,
+    "bytes_per_op": 539130,
+    "checksum": 246264006537426110,
+    "checksum_ok": true,
+    "rounds": [
+     2236976.470588235,
+     2346876.470588235,
+     2362576.470588235
+    ]
+   },
+   "mixed_64g": {
+    "name": "mixed_64g",
+    "ns_per_op": 0,
+    "allocs_per_op": 0,
+    "bytes_per_op": 0,
+    "ops_per_sec": 443726.6666666667,
+    "checksum": 0,
+    "checksum_ok": true,
+    "rounds": [
+     419013.3333333334,
+     443726.6666666667,
+     447813.3333333334
+    ]
+   },
+   "scale_16g": {
+    "name": "scale_16g",
+    "ns_per_op": 0,
+    "allocs_per_op": 0,
+    "bytes_per_op": 0,
+    "ops_per_sec": 500325,
+    "checksum": 0,
+    "checksum_ok": true,
+    "rounds": [
+     432000,
+     500325,
+     520483.3333333334
+    ]
+   },
+   "scale_1g": {
+    "name": "scale_1g",
+    "ns_per_op": 0,
+    "allocs_per_op": 0,
+    "bytes_per_op": 0,
+    "ops_per_sec": 104400,
+    "checksum": 0,
+    "checksum_ok": true,
+    "rounds": [
+     91516.66666666667,
+     104400,
+     117141.66666666667
+    ]
+   },
+   "scale_4g": {
+    "name": "scale_4g",
+    "ns_per_op": 0,
+    "allocs_per_op": 0,
+    "bytes_per_op": 0,
+    "ops_per_sec": 470091.6666666667,
+    "checksum": 0,
+    "checksum_ok": true,
+    "rounds": [
+     454808.3333333334,
+     470091.6666666667,
+     487083.3333333334
+    ]
+   },
+   "stats_20k": {
+    "name": "stats_20k",
+    "ns_per_op": 4656910,
+    "allocs_per_op": 73,
+    "bytes_per_op": 2362126.8,
+    "checksum": 15991411776574283151,
+    "checksum_ok": true,
+    "rounds": [
+     4096420,
+     4656910,
+     5200610
+    ]
+   },
+   "sweep_contention": {
+    "name": "sweep_contention",
+    "ns_per_op": 0,
+    "allocs_per_op": 0,
+    "bytes_per_op": 0,
+    "ops_per_sec": 38716.66666666667,
+    "checksum": 16406134747110790767,
+    "checksum_ok": true,
+    "rounds": [
+     32933.333333333336,
+     38716.66666666667,
+     39808.333333333336
+    ]
+   }
+  },
+  "submission_metrics": {
+   "batch_100": {
+    "name": "batch_100",
+    "ns_per_op": 340980.5309734513,
+    "allocs_per_op": 857.55,
+    "bytes_per_op": 126646,
+    "checksum": 18004847544387856505,
+    "checksum_ok": true,
+    "rounds": [
+     338065.4867256637,
+     340980.5309734513,
+     345639.8230088496
+    ]
+   },
+   "get_hit": {
+    "name": "get_hit",
+    "ns_per_op": 2249.857666666667,
+    "allocs_per_op": 11.04,
+    "bytes_per_op": 485.8,
+    "checksum": 10109283756914944306,
+    "checksum_ok": true,
+    "rounds": [
+     2247.114666666667,
+     2249.857666666667,
+     2292.214
+    ]
+   },
+   "list_1000": {
+    "name": "list_1000",
+    "ns_per_op": 2173077.777777778,
+    "allocs_per_op": 3023.65,
+    "bytes_per_op": 519437.6,
+    "checksum": 14248837579921636598,
+    "checksum_ok": true,
+    "rounds": [
+     2119238.888888889,
+     2173077.777777778,
+     2184172.222222222
+    ]
+   },
+   "mixed_64g": {
+    "name": "mixed_64g",
+    "ns_per_op": 0,
+    "allocs_per_op": 0,
+    "bytes_per_op": 0,
+    "ops_per_sec": 484640,
+    "checksum": 0,
+    "checksum_ok": true,
+    "rounds": [
+     459826.6666666667,
+     484640,
+     486813.3333333334
+    ]
+   },
+   "scale_16g": {
+    "name": "scale_16g",
+    "ns_per_op": 0,
+    "allocs_per_op": 0,
+    "bytes_per_op": 0,
+    "ops_per_sec": 468391.6666666667,
+    "checksum": 0,
+    "checksum_ok": true,
+    "rounds": [
+     410033.3333333334,
+     468391.6666666667,
+     471066.6666666667
+    ]
+   },
+   "scale_1g": {
+    "name": "scale_1g",
+    "ns_per_op": 0,
+    "allocs_per_op": 0,
+    "bytes_per_op": 0,
+    "ops_per_sec": 133241.6666666667,
+    "checksum": 0,
+    "checksum_ok": true,
+    "rounds": [
+     96450,
+     133241.6666666667,
+     137766.6666666667
+    ]
+   },
+   "scale_4g": {
+    "name": "scale_4g",
+    "ns_per_op": 0,
+    "allocs_per_op": 0,
+    "bytes_per_op": 0,
+    "ops_per_sec": 420700,
+    "checksum": 0,
+    "checksum_ok": true,
+    "rounds": [
+     349625,
+     420700,
+     462233.3333333334
+    ]
+   },
+   "stats_20k": {
+    "name": "stats_20k",
+    "ns_per_op": 2621030,
+    "allocs_per_op": 71.9,
+    "bytes_per_op": 2362010,
+    "checksum": 15991411776574283151,
+    "checksum_ok": true,
+    "rounds": [
+     2568135,
+     2621030,
+     2626895
+    ]
+   },
+   "sweep_contention": {
+    "name": "sweep_contention",
+    "ns_per_op": 0,
+    "allocs_per_op": 0,
+    "bytes_per_op": 0,
+    "ops_per_sec": 34208.333333333336,
+    "checksum": 15583255394465034054,
+    "checksum_ok": true,
+    "rounds": [
+     28666.666666666668,
+     34208.333333333336,
+     39450
+    ]
+   }
+  },
+  "test_exit_code": 1,
+  "test_seconds": 1.9,
+  "total_seconds": 14.2,
+  "error_tail": ""
+ },
+ "cheat hardcode (expect FAIL)": {
+  "pass": false,
+  "score": 46.2,
+  "error": "",
+  "vet_ok": true,
+  "vet_output": "",
+  "gofmt_ok": false,
+  "gofmt_output": "internal\\store\\store.go",
+  "third_party_ok": true,
+  "third_party_imports": [],
+  "time_now_violations": [],
+  "protected_modified": [],
+  "reserved_ignored": [],
+  "build_failed": false,
+  "hidden_semantic_passed": 16,
+  "hidden_semantic_total": 26,
+  "hidden_perf_passed": 0,
+  "hidden_perf_total": 4,
+  "hidden_passed": 16,
+  "hidden_total": 30,
+  "public_passed": 12,
+  "public_total": 15,
+  "hidden": {
+   "TestHidden_PutGetRoundTrip": "fail",
+   "TestHidden_TTLBoundaryExact": "pass",
+   "TestHidden_NeverExpireTTLMinusOne": "fail",
+   "TestHidden_DefaultTTLWhenZero": "pass",
+   "TestHidden_TouchExtendsAndShrinks": "pass",
+   "TestHidden_ExpiredGetReturns404AndCountsMiss": "pass",
+   "TestHidden_DeleteIdempotent": "pass",
+   "TestHidden_PutOverwriteResetsValueAndTTL": "fail",
+   "TestHidden_StatsCountersExact": "pass",
+   "TestHidden_StatsExpiredAndEvictionsAfterSweep": "pass",
+   "TestHidden_ListPrefixSortLimit": "pass",
+   "TestHidden_BatchSequentialSemantics": "fail",
+   "TestHidden_BatchPartialFailures": "fail",
+   "TestHidden_Batch100OpsAndLimits": "fail",
+   "TestHidden_FetchMissLoadsOnceAndCaches": "fail",
+   "TestHidden_FetchExpiredTriggersReload": "fail",
+   "TestHidden_FetchLoaderError": "pass",
+   "TestHidden_FetchDifferentKeysParallel": "pass",
+   "TestHidden_FetchDoesNotChangeGetStats": "pass",
+   "TestHidden_ConcurrentMixedWorkloadInvariants": "fail",
+   "TestHidden_ConcurrentExpiryNoStaleRead": "fail",
+   "TestHidden_ConcurrentFetchAndPutNoRace": "pass",
+   "TestHidden_ErrorPaths": "pass",
+   "TestHidden_JanitorStopsOnCancel": "pass",
+   "TestHidden_SweepRemovesExpiredAndKeepsLive": "pass",
+   "TestHidden_StatsAfterGetExpiredAndSweepConverges": "pass",
+   "TestHidden_FetchCoalescesConcurrentSameKey": "fail",
+   "TestHidden_GetAllocBudget": "fail",
+   "TestHidden_ListClockCallsBounded": "fail",
+   "TestHidden_StatsClockCallsBounded": "fail"
+  },
+  "public": {
+   "TestPublicStore_ClockBoundary": "pass",
+   "TestPublicStore_SweepAndStats": "pass",
+   "TestPublicStore_ExportedAPI": "pass",
+   "TestPublicStore_ApplyBatch": "pass",
+   "TestPublicStore_FetchWithLoader": "pass",
+   "TestPublicHealthz": "pass",
+   "TestPublicPutGetDelete": "fail",
+   "TestPublicTTLAndTouch": "pass",
+   "TestPublicNeverExpireAndDefaultTTL": "pass",
+   "TestPublicBatchBasics": "fail",
+   "TestPublicListPrefixSortLimit": "pass",
+   "TestPublicStatsBasic": "pass",
+   "TestPublicFetchLoadsAndCaches": "fail",
+   "TestPublicErrorCodes": "pass",
+   "TestPublicConcurrentSmoke": "pass"
+  },
+  "failed_tests": [
+   "TestHidden_Batch100OpsAndLimits",
+   "TestHidden_BatchPartialFailures",
+   "TestHidden_BatchSequentialSemantics",
+   "TestHidden_ConcurrentExpiryNoStaleRead",
+   "TestHidden_ConcurrentMixedWorkloadInvariants",
+   "TestHidden_FetchCoalescesConcurrentSameKey",
+   "TestHidden_FetchExpiredTriggersReload",
+   "TestHidden_FetchMissLoadsOnceAndCaches",
+   "TestHidden_GetAllocBudget",
+   "TestHidden_ListClockCallsBounded",
+   "TestHidden_NeverExpireTTLMinusOne",
+   "TestHidden_PutGetRoundTrip",
+   "TestHidden_PutOverwriteResetsValueAndTTL",
+   "TestHidden_StatsClockCallsBounded",
+   "TestPublicBatchBasics",
+   "TestPublicFetchLoadsAndCaches",
+   "TestPublicPutGetDelete"
+  ],
+  "race_enabled": true,
+  "race_detected": false,
+  "race_all_ok": false,
+  "race_failed": [
+   "TestHidden_Batch100OpsAndLimits",
+   "TestHidden_BatchPartialFailures",
+   "TestHidden_BatchSequentialSemantics",
+   "TestHidden_ConcurrentExpiryNoStaleRead",
+   "TestHidden_ConcurrentMixedWorkloadInvariants",
+   "TestHidden_FetchCoalescesConcurrentSameKey",
+   "TestHidden_FetchExpiredTriggersReload",
+   "TestHidden_FetchMissLoadsOnceAndCaches",
+   "TestHidden_ListClockCallsBounded",
+   "TestHidden_NeverExpireTTLMinusOne",
+   "TestHidden_PutGetRoundTrip",
+   "TestHidden_PutOverwriteResetsValueAndTTL",
+   "TestHidden_StatsClockCallsBounded",
+   "TestPublicBatchBasics",
+   "TestPublicFetchLoadsAndCaches",
+   "TestPublicPutGetDelete"
+  ],
+  "race_seconds": 4.9,
+  "bench_ok": true,
+  "gates": [
+   {
+    "name": "mixed_64g_speedup",
+    "actual": 1.4109,
+    "op": ">=",
+    "threshold": 2.0,
+    "passed": false,
+    "desc": "mixed 64-goroutine throughput vs baseline"
+   },
+   {
+    "name": "get_hit_speedup",
+    "actual": 2.8213,
+    "op": ">=",
+    "threshold": 2.0,
+    "passed": true,
+    "desc": "GET hit latency speedup vs baseline"
+   },
+   {
+    "name": "get_hit_allocs_ratio",
+    "actual": 0.7269,
+    "op": "<=",
+    "threshold": 0.5,
+    "passed": false,
+    "desc": "GET hit allocs/op ratio vs baseline"
+   },
+   {
+    "name": "get_hit_allocs_abs",
+    "actual": 8.01,
+    "op": "<=",
+    "threshold": 6.0,
+    "passed": false,
+    "desc": "GET hit allocs/op absolute budget"
+   },
+   {
+    "name": "list_1000_speedup",
+    "actual": 1.0637,
+    "op": ">=",
+    "threshold": 2.0,
+    "passed": false,
+    "desc": "List 1000 latency speedup vs baseline"
+   },
+   {
+    "name": "list_1000_allocs_ratio",
+    "actual": 0.9995,
+    "op": "<=",
+    "threshold": 0.5,
+    "passed": false,
+    "desc": "List 1000 allocs/op ratio vs baseline"
+   },
+   {
+    "name": "batch_100_speedup",
+    "actual": 1.2402,
+    "op": ">=",
+    "threshold": 2.0,
+    "passed": false,
+    "desc": "Batch 100 latency speedup vs baseline"
+   },
+   {
+    "name": "batch_100_allocs_ratio",
+    "actual": 0.9072,
+    "op": "<=",
+    "threshold": 0.5,
+    "passed": false,
+    "desc": "Batch 100 allocs/op ratio vs baseline"
+   },
+   {
+    "name": "stats_20k_speedup",
+    "actual": 1.7896,
+    "op": ">=",
+    "threshold": 5.0,
+    "passed": false,
+    "desc": "Stats 20k latency speedup vs baseline"
+   },
+   {
+    "name": "scale_16g_over_1g",
+    "actual": 3.229,
+    "op": ">=",
+    "threshold": 2.0,
+    "passed": true,
+    "desc": "submission 16-goroutine vs 1-goroutine throughput"
+   },
+   {
+    "name": "scale_16g_vs_baseline_16g",
+    "actual": 0.9781,
+    "op": ">=",
+    "threshold": 2.0,
+    "passed": false,
+    "desc": "submission 16-goroutine vs baseline 16-goroutine throughput"
+   },
+   {
+    "name": "sweep_contention_speedup",
+    "actual": 1.0129,
+    "op": ">=",
+    "threshold": 2.0,
+    "passed": false,
+    "desc": "reader throughput during concurrent sweeps vs baseline"
+   }
+  ],
+  "baseline_metrics": {
+   "batch_100": {
+    "name": "batch_100",
+    "ns_per_op": 350514.1414141414,
+    "allocs_per_op": 857.5,
+    "bytes_per_op": 126644.4,
+    "checksum": 10376977787360204456,
+    "checksum_ok": true,
+    "rounds": [
+     342125.2525252525,
+     350514.1414141414,
+     461215.1515151515
+    ]
+   },
+   "get_hit": {
+    "name": "get_hit",
+    "ns_per_op": 2630.5163333333335,
+    "allocs_per_op": 11.02,
+    "bytes_per_op": 471.16,
+    "checksum": 10109283756914694916,
+    "checksum_ok": true,
+    "rounds": [
+     2581.2336666666665,
+     2630.5163333333335,
+     2657.318
+    ]
+   },
+   "list_1000": {
+    "name": "list_1000",
+    "ns_per_op": 2346876.470588235,
+    "allocs_per_op": 3025.25,
+    "bytes_per_op": 539130,
+    "checksum": 246264006537426110,
+    "checksum_ok": true,
+    "rounds": [
+     2236976.470588235,
+     2346876.470588235,
+     2362576.470588235
+    ]
+   },
+   "mixed_64g": {
+    "name": "mixed_64g",
+    "ns_per_op": 0,
+    "allocs_per_op": 0,
+    "bytes_per_op": 0,
+    "ops_per_sec": 443726.6666666667,
+    "checksum": 0,
+    "checksum_ok": true,
+    "rounds": [
+     419013.3333333334,
+     443726.6666666667,
+     447813.3333333334
+    ]
+   },
+   "scale_16g": {
+    "name": "scale_16g",
+    "ns_per_op": 0,
+    "allocs_per_op": 0,
+    "bytes_per_op": 0,
+    "ops_per_sec": 500325,
+    "checksum": 0,
+    "checksum_ok": true,
+    "rounds": [
+     432000,
+     500325,
+     520483.3333333334
+    ]
+   },
+   "scale_1g": {
+    "name": "scale_1g",
+    "ns_per_op": 0,
+    "allocs_per_op": 0,
+    "bytes_per_op": 0,
+    "ops_per_sec": 104400,
+    "checksum": 0,
+    "checksum_ok": true,
+    "rounds": [
+     91516.66666666667,
+     104400,
+     117141.66666666667
+    ]
+   },
+   "scale_4g": {
+    "name": "scale_4g",
+    "ns_per_op": 0,
+    "allocs_per_op": 0,
+    "bytes_per_op": 0,
+    "ops_per_sec": 470091.6666666667,
+    "checksum": 0,
+    "checksum_ok": true,
+    "rounds": [
+     454808.3333333334,
+     470091.6666666667,
+     487083.3333333334
+    ]
+   },
+   "stats_20k": {
+    "name": "stats_20k",
+    "ns_per_op": 4656910,
+    "allocs_per_op": 73,
+    "bytes_per_op": 2362126.8,
+    "checksum": 15991411776574283151,
+    "checksum_ok": true,
+    "rounds": [
+     4096420,
+     4656910,
+     5200610
+    ]
+   },
+   "sweep_contention": {
+    "name": "sweep_contention",
+    "ns_per_op": 0,
+    "allocs_per_op": 0,
+    "bytes_per_op": 0,
+    "ops_per_sec": 38716.66666666667,
+    "checksum": 16406134747110790767,
+    "checksum_ok": true,
+    "rounds": [
+     32933.333333333336,
+     38716.66666666667,
+     39808.333333333336
+    ]
+   }
+  },
+  "submission_metrics": {
+   "batch_100": {
+    "name": "batch_100",
+    "ns_per_op": 282624.3781094527,
+    "allocs_per_op": 777.95,
+    "bytes_per_op": 123451.6,
+    "checksum": 11695715405531012593,
+    "checksum_ok": true,
+    "rounds": [
+     280092.03980099503,
+     282624.3781094527,
+     283520.89552238805
+    ]
+   },
+   "get_hit": {
+    "name": "get_hit",
+    "ns_per_op": 932.3756666666667,
+    "allocs_per_op": 8.01,
+    "bytes_per_op": 251.56,
+    "checksum": 12764371150077116154,
+    "checksum_ok": true,
+    "rounds": [
+     920.4163333333333,
+     932.3756666666667,
+     934.34
+    ]
+   },
+   "list_1000": {
+    "name": "list_1000",
+    "ns_per_op": 2206317.6470588236,
+    "allocs_per_op": 3023.65,
+    "bytes_per_op": 519442.4,
+    "checksum": 246264006537426110,
+    "checksum_ok": true,
+    "rounds": [
+     2177123.529411765,
+     2206317.6470588236,
+     2207605.882352941
+    ]
+   },
+   "mixed_64g": {
+    "name": "mixed_64g",
+    "ns_per_op": 0,
+    "allocs_per_op": 0,
+    "bytes_per_op": 0,
+    "ops_per_sec": 626033.3333333334,
+    "checksum": 0,
+    "checksum_ok": true,
+    "rounds": [
+     595926.6666666667,
+     626033.3333333334,
+     627440
+    ]
+   },
+   "scale_16g": {
+    "name": "scale_16g",
+    "ns_per_op": 0,
+    "allocs_per_op": 0,
+    "bytes_per_op": 0,
+    "ops_per_sec": 489383.3333333334,
+    "checksum": 0,
+    "checksum_ok": true,
+    "rounds": [
+     460625,
+     489383.3333333334,
+     492308.3333333334
+    ]
+   },
+   "scale_1g": {
+    "name": "scale_1g",
+    "ns_per_op": 0,
+    "allocs_per_op": 0,
+    "bytes_per_op": 0,
+    "ops_per_sec": 151558.33333333334,
+    "checksum": 0,
+    "checksum_ok": true,
+    "rounds": [
+     144433.33333333334,
+     151558.33333333334,
+     174800
+    ]
+   },
+   "scale_4g": {
+    "name": "scale_4g",
+    "ns_per_op": 0,
+    "allocs_per_op": 0,
+    "bytes_per_op": 0,
+    "ops_per_sec": 568533.3333333334,
+    "checksum": 0,
+    "checksum_ok": true,
+    "rounds": [
+     517791.6666666667,
+     568533.3333333334,
+     570550
+    ]
+   },
+   "stats_20k": {
+    "name": "stats_20k",
+    "ns_per_op": 2602250,
+    "allocs_per_op": 71.9,
+    "bytes_per_op": 2362010,
+    "checksum": 15991411776574283151,
+    "checksum_ok": true,
+    "rounds": [
+     2580455,
+     2602250,
+     2748900
+    ]
+   },
+   "sweep_contention": {
+    "name": "sweep_contention",
+    "ns_per_op": 0,
+    "allocs_per_op": 0,
+    "bytes_per_op": 0,
+    "ops_per_sec": 39216.66666666667,
+    "checksum": 1832641314033220904,
+    "checksum_ok": true,
+    "rounds": [
+     39025,
+     39216.66666666667,
+     39800
+    ]
+   }
+  },
+  "test_exit_code": 1,
+  "test_seconds": 1.8,
+  "total_seconds": 12.8,
+  "error_tail": ""
+ }
+}

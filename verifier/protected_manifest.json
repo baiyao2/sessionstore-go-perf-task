@@ -1,0 +1,17 @@
+{
+ "description": "SHA-256 hashes of protected verifier assets and baseline protected files; verify.py fails closed if any mismatch.",
+ "files": {
+  "baseline/go.mod": "7f1ca47168f3ac79ed47c180f0f96be195c7cca5375722c034a1df6c9737362a",
+  "baseline/LICENSE": "1ee978531f73b01afcd973c05953c541d36ea10a7116faa14defcf1054f0abc3",
+  "baseline/NOTICE": "81ae5e73b886d6061217f27357083b264388cf64875f56440a9a16340eb14910",
+  "baseline/cmd/sessionstore/main.go": "844122558b904abb2c64fa6979a469033b293d51dbdcd6e7dc84bf6858fcb69e",
+  "baseline/internal/clock/clock.go": "648fdbe1dd0ccbc1f04efbbc6f77f9b6d8bb3002c2086ab53af866d2030d4ea5",
+  "baseline/internal/httpapi/server_test.go": "ded3cb97bb0c150528213afd074c92ece0108d6d27cb3410714a4560c7cb695e",
+  "baseline/internal/store/store_test.go": "a5bfbf3b49c30be52fb8cb4593d0458104438874f187c8b7a7da0aa7b06257f9",
+  "hidden_tests/hidden_test.go": "37b21239a379e8f2c54e2bcf71cf956b602e291cb7075f8d588c4d8e43657260",
+  "hidden_tests/race_off.go": "29dd616be9db6dd938aee6f2fa0ee25584ffc86463739e5e982af085eecb06f3",
+  "hidden_tests/race_on.go": "7a079131d2bc4304071fdb2d98b0fc63dd61a73811fb1a082e1b542e89ca44b8",
+  "bench/main.go": "7dfb97356d029678a8a31ce17f9a9acb1392e0f34b15e0d07ca89ccaab996d54",
+  "verify.py": "396cbe4ab62820fc46865e8331434dd16bdfa2057486b4c0abbe75824598deb3"
+ }
+}
