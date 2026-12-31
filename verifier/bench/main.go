@@ -293,64 +293,72 @@ func measureAllocsPair(baseStep, subStep func(), runs int) (float64, float64, fl
 	return minf(ba1, ba2), minf(bb1, bb2), minf(sa1, sa2), minf(sb1, sb2)
 }
 
-func calibrateIters(step func(), minIters, maxIters int, target time.Duration) int {
+func probeChunk(step func()) int {
 	for i := 0; i < 3; i++ {
 		step()
 	}
-	const probe = 10
+	const probe = 20
 	t0 := time.Now()
 	for i := 0; i < probe; i++ {
 		step()
 	}
-	est := time.Since(t0) / probe
-	if est <= 0 {
-		est = time.Nanosecond
+	est := time.Duration(0)
+	if el := time.Since(t0); el > 0 {
+		est = el / probe
 	}
-	iters := int(target / est)
-	if iters < minIters {
-		iters = minIters
+	if est < 50*time.Nanosecond {
+		est = 50 * time.Nanosecond
 	}
-	if iters > maxIters {
-		iters = maxIters
+	if est > 10*time.Millisecond {
+		est = 10 * time.Millisecond
 	}
-	return iters
+	chunk := int(time.Millisecond / est)
+	if chunk < 16 {
+		chunk = 16
+	}
+	if chunk > 100000 {
+		chunk = 100000
+	}
+	return chunk
 }
 
-func warmup(step func(), iters int) {
-	w := iters / 5
-	if w < 3 {
-		w = 3
-	}
-	if w > 50 {
-		w = 50
-	}
-	for i := 0; i < w; i++ {
-		step()
-	}
-}
-
-func measureSeqPair(baseStep, subStep func(), minIters, maxIters, rounds int, target time.Duration) (float64, float64, []float64, []float64) {
-	baseIters := calibrateIters(baseStep, minIters, maxIters, target)
-	subIters := calibrateIters(subStep, minIters, maxIters, target)
-	warmup(baseStep, baseIters)
-	warmup(subStep, subIters)
-	runOne := func(step func(), iters int) float64 {
-		t0 := time.Now()
-		for i := 0; i < iters; i++ {
+func runTimedRound(step func(), chunk int, target time.Duration) float64 {
+	t0 := time.Now()
+	n := 0
+	for {
+		for i := 0; i < chunk; i++ {
 			step()
+			n++
 		}
-		el := time.Since(t0)
-		return float64(el.Nanoseconds()) / float64(iters)
+		if time.Since(t0) >= target {
+			break
+		}
 	}
+	el := time.Since(t0)
+	for el <= 0 {
+		for i := 0; i < chunk*8; i++ {
+			step()
+			n++
+		}
+		el = time.Since(t0)
+	}
+	return float64(el.Nanoseconds()) / float64(n)
+}
+
+func measureSeqPair(baseStep, subStep func(), rounds int, target time.Duration) (float64, float64, []float64, []float64) {
+	baseChunk := probeChunk(baseStep)
+	subChunk := probeChunk(subStep)
+	runTimedRound(baseStep, baseChunk, 10*time.Millisecond)
+	runTimedRound(subStep, subChunk, 10*time.Millisecond)
 	baseRounds := make([]float64, 0, rounds)
 	subRounds := make([]float64, 0, rounds)
 	for r := 0; r < rounds; r++ {
 		if r%2 == 0 {
-			baseRounds = append(baseRounds, runOne(baseStep, baseIters))
-			subRounds = append(subRounds, runOne(subStep, subIters))
+			baseRounds = append(baseRounds, runTimedRound(baseStep, baseChunk, target))
+			subRounds = append(subRounds, runTimedRound(subStep, subChunk, target))
 		} else {
-			subRounds = append(subRounds, runOne(subStep, subIters))
-			baseRounds = append(baseRounds, runOne(baseStep, baseIters))
+			subRounds = append(subRounds, runTimedRound(subStep, subChunk, target))
+			baseRounds = append(baseRounds, runTimedRound(baseStep, baseChunk, target))
 		}
 	}
 	sort.Float64s(baseRounds)
@@ -415,7 +423,7 @@ func makeGetHitCtx(im impl, errs *[]string) *seqCtx {
 func benchGetHitPair(errs *[]string) (metric, metric) {
 	cb := makeGetHitCtx(baseImpl, errs)
 	cs := makeGetHitCtx(subImpl, errs)
-	bNs, sNs, bRounds, sRounds := measureSeqPair(cb.step, cs.step, 200, 300000, 3, 40*time.Millisecond)
+	bNs, sNs, bRounds, sRounds := measureSeqPair(cb.step, cs.step, 3, 40*time.Millisecond)
 	bAllocs, bBytes, sAllocs, sBytes := measureAllocsPair(cb.step, cs.step, 200)
 	if err := cb.post(); err != nil {
 		*errs = append(*errs, "get_hit[baseline] post-loop: "+err.Error())
@@ -467,7 +475,7 @@ func makeListCtx(im impl, errs *[]string) *seqCtx {
 func benchList1000Pair(errs *[]string) (metric, metric) {
 	cb := makeListCtx(baseImpl, errs)
 	cs := makeListCtx(subImpl, errs)
-	bNs, sNs, bRounds, sRounds := measureSeqPair(cb.step, cs.step, 10, 5000, 3, 40*time.Millisecond)
+	bNs, sNs, bRounds, sRounds := measureSeqPair(cb.step, cs.step, 3, 40*time.Millisecond)
 	bAllocs, bBytes, sAllocs, sBytes := measureAllocsPair(cb.step, cs.step, 20)
 	if err := cb.post(); err != nil {
 		*errs = append(*errs, "list_1000[baseline] post-loop: "+err.Error())
@@ -575,7 +583,7 @@ func makeBatchCtx(im impl, errs *[]string) *seqCtx {
 func benchBatch100Pair(errs *[]string) (metric, metric) {
 	cb := makeBatchCtx(baseImpl, errs)
 	cs := makeBatchCtx(subImpl, errs)
-	bNs, sNs, bRounds, sRounds := measureSeqPair(cb.step, cs.step, 20, 5000, 3, 40*time.Millisecond)
+	bNs, sNs, bRounds, sRounds := measureSeqPair(cb.step, cs.step, 3, 40*time.Millisecond)
 	bAllocs, bBytes, sAllocs, sBytes := measureAllocsPair(cb.step, cs.step, 20)
 	if err := cb.post(); err != nil {
 		*errs = append(*errs, "batch_100[baseline] post-loop: "+err.Error())
@@ -633,7 +641,7 @@ func makeStatsCtx(im impl, errs *[]string) *seqCtx {
 func benchStats20kPair(errs *[]string) (metric, metric) {
 	cb := makeStatsCtx(baseImpl, errs)
 	cs := makeStatsCtx(subImpl, errs)
-	bNs, sNs, bRounds, sRounds := measureSeqPair(cb.step, cs.step, 20, 200000, 3, 40*time.Millisecond)
+	bNs, sNs, bRounds, sRounds := measureSeqPair(cb.step, cs.step, 3, 40*time.Millisecond)
 	bAllocs, bBytes, sAllocs, sBytes := measureAllocsPair(cb.step, cs.step, 20)
 	if err := cb.post(); err != nil {
 		*errs = append(*errs, "stats_20k[baseline] post-loop: "+err.Error())

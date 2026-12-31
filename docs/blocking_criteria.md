@@ -34,38 +34,39 @@ and linked alongside the submission implementation. Every benchmark runs
 baseline and submission rounds alternately (the order alternates each round)
 and reports the median of each side, so machine load drift hits both sides
 equally. `GOMAXPROCS = min(NumCPU, 16)` (override `VERIFY_GOMAXPROCS`),
-`GOGC=100`; adaptive iteration counts chosen from a 10-op probe to target
-~40 ms per round; sequential benchmarks run 3 rounds and report the median;
-parallel benchmarks run 60 ms warmup + 5 × 200 ms (mixed), 40 ms warmup +
-5 × 200 ms (scaling) and 50 ms warmup + 5 × 200 ms (sweep), and report median
-ops/sec. Benchmarks run without `-race`; `-race` is a separate correctness
+`GOGC=100`; sequential benchmarks run time-bounded rounds: each round executes
+chunks until `time.Since(t0) >= 40 ms` (a 20-op probe only sizes the chunk,
+clamped to 16–100000 ops; `elapsed <= 0` retries with 8× larger chunks), 3
+alternating-order rounds per side with median reported; parallel benchmarks
+run 60 ms warmup + 5 × 200 ms (mixed), 40 ms warmup + 5 × 200 ms (scaling) and
+50 ms warmup + 5 × 200 ms (sweep), and report median ops/sec. Benchmarks run without `-race`; `-race` is a separate correctness
 gate.
 
-| Gate | Metric | Threshold | Initial | Reference | Alt | Patch | Margin (min of passing) |
+| Gate | Metric | Threshold | Initial | Reference | Alt | Patch | Headroom (min passing ÷ threshold) |
 |---|---|---|---|---|---|---|---|
-| G1 | mixed_64g_speedup | ≥ 2.0× | 1.07× | 6.26× | 6.48× | 5.11× | 39% below measured |
-| G2 | get_hit_speedup | ≥ 2.0× | 0.90× | 8.62× | 7.32× | 8.24× | 73% below measured |
+| G1 | mixed_64g_speedup | ≥ 2.0× | 0.98× | 5.96× | 6.37× | 5.55× | 2.98× |
+| G2 | get_hit_speedup | ≥ 2.0× | 0.98× | 8.57× | 9.43× | 8.85× | 4.28× |
 | G3 | get_hit_allocs_ratio | ≤ 0.50 | 1.00 | 0.002 | 0.002 | 0.002 | 99% below threshold |
-| G4 | get_hit_allocs_abs | ≤ 6.0 | 10.04 | 0.02 | 0.02 | 0.02 | deterministic counter |
-| G5 | list_1000_speedup | ≥ 2.0× | 0.96× | 5.53× | 5.09× | 5.60× | 61% below measured |
-| G6 | list_1000_allocs_ratio | ≤ 0.50 | 1.00 | 0.0043 | 0.0044 | 0.0040 | 99% below threshold |
-| G7 | batch_100_speedup | ≥ 2.0× | 0.97× | 4.28× | 3.22× | 4.30× | 38% below measured |
-| G8 | batch_100_allocs_ratio | ≤ 0.50 | 1.00 | 0.317 | 0.429 | 0.317 | deterministic counter |
-| G9 | stats_20k_speedup | ≥ 5.0× | 0.94× | 2097× | 2612× | 2192× | >99% below measured |
-| G10 | scale_16g_over_1g | ≥ 2.0× | 2.95× | 5.05× | 7.62× | 5.80× | 60% below measured |
-| G11 | scale_16g_vs_baseline_16g | ≥ 2.0× | 0.85× | 4.62× | 4.31× | 4.30× | 53% below measured |
-| G12 | sweep_contention_speedup | ≥ 2.0× | 0.88× | 371× | 462× | 384× | >99% below measured |
+| G4 | get_hit_allocs_abs | ≤ 6.0 | 10.06 | 0.02 | 0.02 | 0.02 | deterministic counter |
+| G5 | list_1000_speedup | ≥ 2.0× | 0.99× | 5.60× | 5.38× | 5.74× | 2.69× |
+| G6 | list_1000_allocs_ratio | ≤ 0.50 | 1.00 | 0.0043 | 0.0044 | 0.0041 | 99% below threshold |
+| G7 | batch_100_speedup | ≥ 2.0× | 1.06× | 4.36× | 3.63× | 4.23× | 1.81× |
+| G8 | batch_100_allocs_ratio | ≤ 0.50 | 1.00 | 0.317 | 0.428 | 0.317 | deterministic counter |
+| G9 | stats_20k_speedup | ≥ 5.0× | 0.92× | 2324× | 2188× | 2217× | 437.7× |
+| G10 | scale_16g_over_1g | ≥ 2.0× | 3.80× | 5.86× | 6.93× | 6.23× | 2.93× |
+| G11 | scale_16g_vs_baseline_16g | ≥ 2.0× | 0.92× | 4.22× | 4.34× | 4.31× | 2.11× |
+| G12 | sweep_contention_speedup | ≥ 2.0× | 1.02× | 267× | 296× | 356× | 133.4× |
 
 Notes:
 
 - Timing gates (G1, G2, G5, G7, G9, G10, G11, G12) are relative to the
   baseline measured in the same harness process on the same machine; no
-  absolute ns/op threshold is used. Thresholds are 0.2–62% of the lower
-  measured passing value; the tightest timing gate is G7 (alt 3.22× vs 2.0×,
-  1.61× headroom), and G11 is 4.30–4.62× across reference/alt/patch (2.15–2.31×
+  absolute ns/op threshold is used. Thresholds are 0.2–55% of the lower
+  measured passing value; the tightest timing gate is G7 (alt 3.63× vs 2.0×,
+  1.81× headroom), and G11 is 4.22–4.34× across reference/alt/patch (2.11–2.17×
   headroom). Under an 8-worker CPU load test on the same machine,
-  `patch_example.diff` still passed 12/12 with G11 = 4.38× (see
-  `docs/verification_log.md`).
+  `patch_example.diff` passed 12/12 in 5/5 consecutive runs (G11 3.02–3.56×;
+  see `docs/verification_log.md`).
 - Deterministic counters (G3, G4, G6, G8, plus hidden tests for loader calls
   and injected-clock reads) do not depend on machine speed. Allocation counts
   vary by < 1% run to run; G8 is the tightest gate (alt 0.429 vs 0.50, 14%
@@ -73,8 +74,8 @@ Notes:
 - G10/G11 together replace a fragile "4 vs 32 goroutines" ratio: on a 4-core
   machine a fixed 4→32 ratio saturates, while the 50/50 write-heavy mix at
   16 goroutines exposes the baseline's global write lock (baseline 16g ≈
-  0.41–0.48 M ops/s vs reference 1.92 M and alt 2.09 M in the final run; patch
-  matches reference at 4.30× vs 4.62×).
+  0.52–0.55 M ops/s vs reference 2.29 M and alt 2.26 M in the final run; patch
+  matches reference at 4.31× vs 4.22×).
 
 ## 4. Adversarial self-test matrix (all must behave as expected)
 

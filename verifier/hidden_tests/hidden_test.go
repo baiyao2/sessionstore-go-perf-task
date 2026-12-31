@@ -802,6 +802,8 @@ func TestHidden_FetchLoaderError(t *testing.T) {
 
 func TestHidden_FetchDifferentKeysParallel(t *testing.T) {
 	var calls, active, maxActive atomic.Int64
+	started := make(chan struct{}, 4)
+	release := make(chan struct{})
 	loader := func(ctx context.Context, id string, loaderMS int) (json.RawMessage, error) {
 		calls.Add(1)
 		cur := active.Add(1)
@@ -812,6 +814,11 @@ func TestHidden_FetchDifferentKeysParallel(t *testing.T) {
 			}
 		}
 		if loaderMS > 0 {
+			started <- struct{}{}
+			select {
+			case <-release:
+			case <-time.After(5 * time.Second):
+			}
 			time.Sleep(time.Duration(loaderMS) * time.Millisecond)
 		}
 		active.Add(-1)
@@ -831,6 +838,20 @@ func TestHidden_FetchDifferentKeysParallel(t *testing.T) {
 		}(i, id)
 	}
 	close(start)
+	deadline := time.Now().Add(3 * time.Second)
+	for got := 0; got < len(ids); {
+		remaining := time.Until(deadline)
+		if remaining <= 0 {
+			break
+		}
+		select {
+		case <-started:
+			got++
+		case <-time.After(remaining):
+			got = len(ids)
+		}
+	}
+	close(release)
 	wg.Wait()
 	if calls.Load() != int64(len(ids)) {
 		t.Fatalf("loader calls = %d, want %d", calls.Load(), len(ids))

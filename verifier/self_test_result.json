@@ -84,12 +84,12 @@
    "TestHidden_ListClockCallsBounded",
    "TestHidden_StatsClockCallsBounded"
   ],
-  "race_seconds": 5.6,
+  "race_seconds": 4.3,
   "bench_ok": true,
   "gates": [
    {
     "name": "mixed_64g_speedup",
-    "actual": 1.0663,
+    "actual": 0.9803,
     "op": ">=",
     "threshold": 2.0,
     "passed": false,
@@ -97,7 +97,7 @@
    },
    {
     "name": "get_hit_speedup",
-    "actual": 0.8996,
+    "actual": 0.9828,
     "op": ">=",
     "threshold": 2.0,
     "passed": false,
@@ -105,7 +105,7 @@
    },
    {
     "name": "get_hit_allocs_ratio",
-    "actual": 0.9975,
+    "actual": 1.003,
     "op": "<=",
     "threshold": 0.5,
     "passed": false,
@@ -113,7 +113,7 @@
    },
    {
     "name": "get_hit_allocs_abs",
-    "actual": 10.04,
+    "actual": 10.055,
     "op": "<=",
     "threshold": 6.0,
     "passed": false,
@@ -121,7 +121,7 @@
    },
    {
     "name": "list_1000_speedup",
-    "actual": 0.9613,
+    "actual": 0.9851,
     "op": ">=",
     "threshold": 2.0,
     "passed": false,
@@ -129,7 +129,7 @@
    },
    {
     "name": "list_1000_allocs_ratio",
-    "actual": 1.0008,
+    "actual": 1.0007,
     "op": "<=",
     "threshold": 0.5,
     "passed": false,
@@ -137,7 +137,7 @@
    },
    {
     "name": "batch_100_speedup",
-    "actual": 0.9699,
+    "actual": 1.0554,
     "op": ">=",
     "threshold": 2.0,
     "passed": false,
@@ -145,7 +145,7 @@
    },
    {
     "name": "batch_100_allocs_ratio",
-    "actual": 1.0007,
+    "actual": 1.0002,
     "op": "<=",
     "threshold": 0.5,
     "passed": false,
@@ -153,7 +153,7 @@
    },
    {
     "name": "stats_20k_speedup",
-    "actual": 0.9416,
+    "actual": 0.9207,
     "op": ">=",
     "threshold": 5.0,
     "passed": false,
@@ -161,7 +161,7 @@
    },
    {
     "name": "scale_16g_over_1g",
-    "actual": 2.9461,
+    "actual": 3.7977,
     "op": ">=",
     "threshold": 2.0,
     "passed": true,
@@ -169,7 +169,7 @@
    },
    {
     "name": "scale_16g_vs_baseline_16g",
-    "actual": 0.8537,
+    "actual": 0.9244,
     "op": ">=",
     "threshold": 2.0,
     "passed": false,
@@ -177,7 +177,7 @@
    },
    {
     "name": "sweep_contention_speedup",
-    "actual": 0.8813,
+    "actual": 1.0203,
     "op": ">=",
     "threshold": 2.0,
     "passed": false,
@@ -187,41 +187,41 @@
   "baseline_metrics": {
    "batch_100": {
     "name": "batch_100",
-    "ns_per_op": 375106.015037594,
-    "allocs_per_op": 859.4,
-    "bytes_per_op": 154274.4,
-    "checksum": 2083503939787218931,
+    "ns_per_op": 381934.8214285714,
+    "allocs_per_op": 859,
+    "bytes_per_op": 153990.4,
+    "checksum": 10986238074150122077,
     "checksum_ok": true,
     "rounds": [
-     368424.8120300752,
-     375106.015037594,
-     387435.3383458647
+     362433.03571428574,
+     381934.8214285714,
+     389430.35714285716
     ]
    },
    "get_hit": {
     "name": "get_hit",
-    "ns_per_op": 3323.861,
-    "allocs_per_op": 10.065,
-    "bytes_per_op": 626.2,
-    "checksum": 4758971701251113197,
+    "ns_per_op": 3239.72,
+    "allocs_per_op": 10.025,
+    "bytes_per_op": 599.32,
+    "checksum": 1574365880261493400,
     "checksum_ok": true,
     "rounds": [
-     3195.966,
-     3323.861,
-     3894.3076666666666
+     3209.34,
+     3239.72,
+     3259.495
     ]
    },
    "list_1000": {
     "name": "list_1000",
-    "ns_per_op": 2290266.6666666665,
-    "allocs_per_op": 3021.75,
-    "bytes_per_op": 519215.6,
-    "checksum": 8688247717184150350,
+    "ns_per_op": 2323465.625,
+    "allocs_per_op": 3023.8,
+    "bytes_per_op": 570452.4,
+    "checksum": 3298004961498083366,
     "checksum_ok": true,
     "rounds": [
-     2267750,
-     2290266.6666666665,
-     2336311.111111111
+     2275421.875,
+     2323465.625,
+     2396768.75
     ]
    },
    "mixed_64g": {
@@ -229,15 +229,15 @@
     "ns_per_op": 0,
     "allocs_per_op": 0,
     "bytes_per_op": 0,
-    "ops_per_sec": 537110,
+    "ops_per_sec": 560825,
     "checksum": 0,
     "checksum_ok": true,
     "rounds": [
-     376705,
-     533760,
-     537110,
-     563735,
-     575050
+     527730,
+     546050,
+     560825,
+     569640,
+     572105
     ]
    },
    "scale_16g": {
@@ -245,15 +245,15 @@
     "ns_per_op": 0,
     "allocs_per_op": 0,
     "bytes_per_op": 0,
-    "ops_per_sec": 516310,
+    "ops_per_sec": 545305,
     "checksum": 0,
     "checksum_ok": true,
     "rounds": [
-     383190,
-     487085,
-     516310,
-     536300,
-     556770
+     522075,
+     535280,
+     545305,
+     561360,
+     566380
     ]
    },
    "scale_1g": {
@@ -261,15 +261,15 @@
     "ns_per_op": 0,
     "allocs_per_op": 0,
     "bytes_per_op": 0,
-    "ops_per_sec": 142550,
+    "ops_per_sec": 126540,
     "checksum": 0,
     "checksum_ok": true,
     "rounds": [
-     133690,
-     135415,
-     142550,
-     147160,
-     153460
+     81235,
+     122065,
+     126540,
+     135760,
+     144195
     ]
    },
    "scale_4g": {
@@ -277,28 +277,28 @@
     "ns_per_op": 0,
     "allocs_per_op": 0,
     "bytes_per_op": 0,
-    "ops_per_sec": 492145,
+    "ops_per_sec": 456370,
     "checksum": 0,
     "checksum_ok": true,
     "rounds": [
-     472095,
-     488005,
-     492145,
-     498840,
-     509865
+     447780,
+     455490,
+     456370,
+     479695,
+     494100
     ]
    },
    "stats_20k": {
     "name": "stats_20k",
-    "ns_per_op": 3652800,
+    "ns_per_op": 3033118.75,
     "allocs_per_op": 71.5,
     "bytes_per_op": 2361547.6,
-    "checksum": 16393955244009645799,
+    "checksum": 10069588516046640917,
     "checksum_ok": true,
     "rounds": [
-     3625625,
-     3652800,
-     3735650
+     2704556.25,
+     3033118.75,
+     3045931.25
     ]
    },
    "sweep_contention": {
@@ -306,56 +306,56 @@
     "ns_per_op": 0,
     "allocs_per_op": 0,
     "bytes_per_op": 0,
-    "ops_per_sec": 31850,
+    "ops_per_sec": 40365,
     "checksum": 0,
     "checksum_ok": true,
     "rounds": [
-     22720,
-     31055,
-     31850,
-     36950,
-     39350
+     36890,
+     37305,
+     40365,
+     41000,
+     42040
     ]
    }
   },
   "submission_metrics": {
    "batch_100": {
     "name": "batch_100",
-    "ns_per_op": 386738,
-    "allocs_per_op": 860,
-    "bytes_per_op": 154907.2,
-    "checksum": 14515396422929303437,
+    "ns_per_op": 361873.21428571426,
+    "allocs_per_op": 859.15,
+    "bytes_per_op": 154383.6,
+    "checksum": 8740487903888074016,
     "checksum_ok": true,
     "rounds": [
-     360082,
-     386738,
-     406782
+     358269.53125,
+     361873.21428571426,
+     371594.64285714284
     ]
    },
    "get_hit": {
     "name": "get_hit",
-    "ns_per_op": 3694.6743333333334,
-    "allocs_per_op": 10.04,
-    "bytes_per_op": 599.8,
-    "checksum": 14449630975078771725,
+    "ns_per_op": 3296.545,
+    "allocs_per_op": 10.055,
+    "bytes_per_op": 625.88,
+    "checksum": 2545805533055911171,
     "checksum_ok": true,
     "rounds": [
-     3380.2006666666666,
-     3694.6743333333334,
-     3800.492
+     3262.41,
+     3296.545,
+     3378.185
     ]
    },
    "list_1000": {
     "name": "list_1000",
-    "ns_per_op": 2382523.529411765,
-    "allocs_per_op": 3024.05,
-    "bytes_per_op": 570461.2,
-    "checksum": 11485440472012706589,
+    "ns_per_op": 2358521.875,
+    "allocs_per_op": 3025.8,
+    "bytes_per_op": 596489.2,
+    "checksum": 9232446081199520736,
     "checksum_ok": true,
     "rounds": [
-     2325682.3529411764,
-     2382523.529411765,
-     2731741.1764705884
+     2288712.5,
+     2358521.875,
+     2371606.25
     ]
    },
    "mixed_64g": {
@@ -363,15 +363,15 @@
     "ns_per_op": 0,
     "allocs_per_op": 0,
     "bytes_per_op": 0,
-    "ops_per_sec": 572720,
+    "ops_per_sec": 549785,
     "checksum": 0,
     "checksum_ok": true,
     "rounds": [
-     404300,
-     424780,
-     572720,
-     576340,
-     581255
+     542895,
+     548855,
+     549785,
+     570745,
+     594735
     ]
    },
    "scale_16g": {
@@ -379,15 +379,15 @@
     "ns_per_op": 0,
     "allocs_per_op": 0,
     "bytes_per_op": 0,
-    "ops_per_sec": 440770,
+    "ops_per_sec": 504075,
     "checksum": 0,
     "checksum_ok": true,
     "rounds": [
-     424240,
-     435245,
-     440770,
-     467940,
-     484850
+     499680,
+     501355,
+     504075,
+     541385,
+     553025
     ]
    },
    "scale_1g": {
@@ -395,15 +395,15 @@
     "ns_per_op": 0,
     "allocs_per_op": 0,
     "bytes_per_op": 0,
-    "ops_per_sec": 149610,
+    "ops_per_sec": 132730,
     "checksum": 0,
     "checksum_ok": true,
     "rounds": [
-     136620,
-     141390,
-     149610,
-     149700,
-     153280
+     111085,
+     132570,
+     132730,
+     135890,
+     146065
     ]
    },
    "scale_4g": {
@@ -411,28 +411,28 @@
     "ns_per_op": 0,
     "allocs_per_op": 0,
     "bytes_per_op": 0,
-    "ops_per_sec": 501605,
+    "ops_per_sec": 441320,
     "checksum": 0,
     "checksum_ok": true,
     "rounds": [
-     481795,
-     500380,
-     501605,
-     505370,
-     522615
+     396995,
+     436785,
+     441320,
+     477130,
+     509115
     ]
    },
    "stats_20k": {
     "name": "stats_20k",
-    "ns_per_op": 3879150,
-    "allocs_per_op": 71.65,
-    "bytes_per_op": 2361664,
-    "checksum": 16393955244009645799,
+    "ns_per_op": 3294243.75,
+    "allocs_per_op": 71.6,
+    "bytes_per_op": 2361663.2,
+    "checksum": 10069588516046640917,
     "checksum_ok": true,
     "rounds": [
-     3708365,
-     3879150,
-     4384080
+     2833200,
+     3294243.75,
+     3501675
     ]
    },
    "sweep_contention": {
@@ -440,26 +440,26 @@
     "ns_per_op": 0,
     "allocs_per_op": 0,
     "bytes_per_op": 0,
-    "ops_per_sec": 28070,
+    "ops_per_sec": 41185,
     "checksum": 0,
     "checksum_ok": true,
     "rounds": [
-     24965,
-     27960,
-     28070,
-     39720,
-     40665
+     35950,
+     39010,
+     41185,
+     41425,
+     42015
     ]
    }
   },
   "test_exit_code": 1,
-  "test_seconds": 2.0,
-  "total_seconds": 29.6,
+  "test_seconds": 1.8,
+  "total_seconds": 21.7,
   "error_tail": ""
  },
  "no_opt single change (expect FAIL)": {
   "pass": false,
-  "score": 69.1,
+  "score": 67.0,
   "error": "",
   "vet_ok": true,
   "vet_output": "",
@@ -542,12 +542,12 @@
    "TestHidden_ListClockCallsBounded",
    "TestHidden_StatsClockCallsBounded"
   ],
-  "race_seconds": 5.0,
+  "race_seconds": 5.3,
   "bench_ok": true,
   "gates": [
    {
     "name": "mixed_64g_speedup",
-    "actual": 1.1836,
+    "actual": 0.9869,
     "op": ">=",
     "threshold": 2.0,
     "passed": false,
@@ -555,7 +555,7 @@
    },
    {
     "name": "get_hit_speedup",
-    "actual": 1.1928,
+    "actual": 1.407,
     "op": ">=",
     "threshold": 2.0,
     "passed": false,
@@ -563,7 +563,7 @@
    },
    {
     "name": "get_hit_allocs_ratio",
-    "actual": 0.9995,
+    "actual": 0.9985,
     "op": "<=",
     "threshold": 0.5,
     "passed": false,
@@ -579,7 +579,7 @@
    },
    {
     "name": "list_1000_speedup",
-    "actual": 0.998,
+    "actual": 0.9973,
     "op": ">=",
     "threshold": 2.0,
     "passed": false,
@@ -595,7 +595,7 @@
    },
    {
     "name": "batch_100_speedup",
-    "actual": 0.9712,
+    "actual": 0.993,
     "op": ">=",
     "threshold": 2.0,
     "passed": false,
@@ -603,7 +603,7 @@
    },
    {
     "name": "batch_100_allocs_ratio",
-    "actual": 1.0005,
+    "actual": 1.0,
     "op": "<=",
     "threshold": 0.5,
     "passed": false,
@@ -611,7 +611,7 @@
    },
    {
     "name": "stats_20k_speedup",
-    "actual": 0.9205,
+    "actual": 1.0167,
     "op": ">=",
     "threshold": 5.0,
     "passed": false,
@@ -619,15 +619,15 @@
    },
    {
     "name": "scale_16g_over_1g",
-    "actual": 3.5584,
+    "actual": 0.996,
     "op": ">=",
     "threshold": 2.0,
-    "passed": true,
+    "passed": false,
     "desc": "submission 16-goroutine vs 1-goroutine throughput"
    },
    {
     "name": "scale_16g_vs_baseline_16g",
-    "actual": 1.0348,
+    "actual": 0.8629,
     "op": ">=",
     "threshold": 2.0,
     "passed": false,
@@ -635,7 +635,7 @@
    },
    {
     "name": "sweep_contention_speedup",
-    "actual": 1.0193,
+    "actual": 1.2296,
     "op": ">=",
     "threshold": 2.0,
     "passed": false,
@@ -645,41 +645,41 @@
   "baseline_metrics": {
    "batch_100": {
     "name": "batch_100",
-    "ns_per_op": 353164.64646464644,
-    "allocs_per_op": 859.95,
-    "bytes_per_op": 154182.4,
-    "checksum": 5853461928639227686,
+    "ns_per_op": 355346.09375,
+    "allocs_per_op": 859.9,
+    "bytes_per_op": 154287.2,
+    "checksum": 6494737733623031218,
     "checksum_ok": true,
     "rounds": [
-     344033.3333333333,
-     353164.64646464644,
-     369677.77777777775
+     352236.71875,
+     355346.09375,
+     367977.6785714286
     ]
    },
    "get_hit": {
     "name": "get_hit",
-    "ns_per_op": 3365.1826666666666,
-    "allocs_per_op": 10.045,
-    "bytes_per_op": 600.28,
-    "checksum": 10245565711639906208,
+    "ns_per_op": 3395.5,
+    "allocs_per_op": 10.055,
+    "bytes_per_op": 625.88,
+    "checksum": 8333618656707138395,
     "checksum_ok": true,
     "rounds": [
-     3357.979333333333,
-     3365.1826666666666,
-     3693.432333333333
+     3309.655,
+     3395.5,
+     3878.585
     ]
    },
    "list_1000": {
     "name": "list_1000",
-    "ns_per_op": 2254394.4444444445,
-    "allocs_per_op": 3022.15,
-    "bytes_per_op": 544320.4,
-    "checksum": 7626264809740066446,
+    "ns_per_op": 2231396.875,
+    "allocs_per_op": 3022.45,
+    "bytes_per_op": 544471.2,
+    "checksum": 11733615691836659132,
     "checksum_ok": true,
     "rounds": [
-     2228383.3333333335,
-     2254394.4444444445,
-     2257300
+     2228184.375,
+     2231396.875,
+     2322928.125
     ]
    },
    "mixed_64g": {
@@ -687,15 +687,15 @@
     "ns_per_op": 0,
     "allocs_per_op": 0,
     "bytes_per_op": 0,
-    "ops_per_sec": 396050,
+    "ops_per_sec": 504605,
     "checksum": 0,
     "checksum_ok": true,
     "rounds": [
-     327770,
-     395050,
-     396050,
-     463015,
-     497915
+     487810,
+     489310,
+     504605,
+     519805,
+     533825
     ]
    },
    "scale_16g": {
@@ -703,15 +703,15 @@
     "ns_per_op": 0,
     "allocs_per_op": 0,
     "bytes_per_op": 0,
-    "ops_per_sec": 533665,
+    "ops_per_sec": 203310,
     "checksum": 0,
     "checksum_ok": true,
     "rounds": [
-     504660,
-     522035,
-     533665,
-     555840,
-     569110
+     97355,
+     137335,
+     203310,
+     245060,
+     284465
     ]
    },
    "scale_1g": {
@@ -719,15 +719,15 @@
     "ns_per_op": 0,
     "allocs_per_op": 0,
     "bytes_per_op": 0,
-    "ops_per_sec": 123640,
+    "ops_per_sec": 137495,
     "checksum": 0,
     "checksum_ok": true,
     "rounds": [
-     104215,
-     119140,
-     123640,
-     124280,
-     147260
+     127155,
+     132120,
+     137495,
+     139710,
+     140160
     ]
    },
    "scale_4g": {
@@ -735,28 +735,28 @@
     "ns_per_op": 0,
     "allocs_per_op": 0,
     "bytes_per_op": 0,
-    "ops_per_sec": 455245,
+    "ops_per_sec": 396080,
     "checksum": 0,
     "checksum_ok": true,
     "rounds": [
-     390155,
-     437085,
-     455245,
-     489805,
-     508550
+     370855,
+     373460,
+     396080,
+     409085,
+     432805
     ]
    },
    "stats_20k": {
     "name": "stats_20k",
-    "ns_per_op": 2855895,
-    "allocs_per_op": 70.75,
-    "bytes_per_op": 2361468.4,
-    "checksum": 16393955244009645799,
+    "ns_per_op": 3358525,
+    "allocs_per_op": 71.6,
+    "bytes_per_op": 2361663.2,
+    "checksum": 10069588516046640917,
     "checksum_ok": true,
     "rounds": [
-     2700725,
-     2855895,
-     3004315
+     2715468.75,
+     3358525,
+     3502981.25
     ]
    },
    "sweep_contention": {
@@ -764,56 +764,56 @@
     "ns_per_op": 0,
     "allocs_per_op": 0,
     "bytes_per_op": 0,
-    "ops_per_sec": 39985,
+    "ops_per_sec": 10520,
     "checksum": 0,
     "checksum_ok": true,
     "rounds": [
-     36480,
-     37935,
-     39985,
-     41660,
-     41920
+     5925,
+     10515,
+     10520,
+     11830,
+     15545
     ]
    }
   },
   "submission_metrics": {
    "batch_100": {
     "name": "batch_100",
-    "ns_per_op": 363642.42424242425,
-    "allocs_per_op": 860.35,
-    "bytes_per_op": 154933.6,
-    "checksum": 5853461928640460135,
+    "ns_per_op": 357845.53571428574,
+    "allocs_per_op": 859.9,
+    "bytes_per_op": 154668,
+    "checksum": 8740487903888089690,
     "checksum_ok": true,
     "rounds": [
-     353528.28282828286,
-     363642.42424242425,
-     363753.5353535354
+     356601.5625,
+     357845.53571428574,
+     366617.85714285716
     ]
    },
    "get_hit": {
     "name": "get_hit",
-    "ns_per_op": 2821.313,
+    "ns_per_op": 2413.335,
     "allocs_per_op": 10.04,
     "bytes_per_op": 613.8,
-    "checksum": 10192107665823466950,
+    "checksum": 889980202943969027,
     "checksum_ok": true,
     "rounds": [
-     2485.5066666666667,
-     2821.313,
-     3128.287333333333
+     2412,
+     2413.335,
+     3199.2
     ]
    },
    "list_1000": {
     "name": "list_1000",
-    "ns_per_op": 2258844.4444444445,
-    "allocs_per_op": 3025.15,
-    "bytes_per_op": 596187.2,
-    "checksum": 6625050201608869116,
+    "ns_per_op": 2237521.875,
+    "allocs_per_op": 3025.5,
+    "bytes_per_op": 570992.8,
+    "checksum": 16538929607150994029,
     "checksum_ok": true,
     "rounds": [
-     2256933.3333333335,
-     2258844.4444444445,
-     2289961.111111111
+     2209350,
+     2237521.875,
+     2348153.125
     ]
    },
    "mixed_64g": {
@@ -821,15 +821,15 @@
     "ns_per_op": 0,
     "allocs_per_op": 0,
     "bytes_per_op": 0,
-    "ops_per_sec": 468760,
+    "ops_per_sec": 497995,
     "checksum": 0,
     "checksum_ok": true,
     "rounds": [
-     334380,
-     437180,
-     468760,
-     516420,
-     529185
+     434715,
+     490035,
+     497995,
+     509200,
+     554405
     ]
    },
    "scale_16g": {
@@ -837,15 +837,15 @@
     "ns_per_op": 0,
     "allocs_per_op": 0,
     "bytes_per_op": 0,
-    "ops_per_sec": 552230,
+    "ops_per_sec": 175430,
     "checksum": 0,
     "checksum_ok": true,
     "rounds": [
-     536175,
-     546945,
-     552230,
-     575785,
-     588925
+     73185,
+     129375,
+     175430,
+     202290,
+     255005
     ]
    },
    "scale_1g": {
@@ -853,15 +853,15 @@
     "ns_per_op": 0,
     "allocs_per_op": 0,
     "bytes_per_op": 0,
-    "ops_per_sec": 155190,
+    "ops_per_sec": 176130,
     "checksum": 0,
     "checksum_ok": true,
     "rounds": [
-     146375,
-     149265,
-     155190,
-     159015,
-     169490
+     168605,
+     172995,
+     176130,
+     178620,
+     179075
     ]
    },
    "scale_4g": {
@@ -869,28 +869,28 @@
     "ns_per_op": 0,
     "allocs_per_op": 0,
     "bytes_per_op": 0,
-    "ops_per_sec": 534815,
+    "ops_per_sec": 461590,
     "checksum": 0,
     "checksum_ok": true,
     "rounds": [
-     464010,
-     522025,
-     534815,
-     558030,
-     571630
+     391390,
+     406965,
+     461590,
+     468055,
+     494045
     ]
    },
    "stats_20k": {
     "name": "stats_20k",
-    "ns_per_op": 3102400,
+    "ns_per_op": 3303356.25,
     "allocs_per_op": 71.85,
-    "bytes_per_op": 2361689.6,
-    "checksum": 16393955244009645799,
+    "bytes_per_op": 2361606,
+    "checksum": 10069588516046640917,
     "checksum_ok": true,
     "rounds": [
-     3069125,
-     3102400,
-     3122000
+     3258231.25,
+     3303356.25,
+     3513237.5
     ]
    },
    "sweep_contention": {
@@ -898,21 +898,21 @@
     "ns_per_op": 0,
     "allocs_per_op": 0,
     "bytes_per_op": 0,
-    "ops_per_sec": 40755,
+    "ops_per_sec": 12935,
     "checksum": 0,
     "checksum_ok": true,
     "rounds": [
-     39245,
-     39475,
-     40755,
-     40840,
-     41030
+     6705,
+     9685,
+     12935,
+     14765,
+     17555
     ]
    }
   },
   "test_exit_code": 1,
   "test_seconds": 1.9,
-  "total_seconds": 27.5,
+  "total_seconds": 23.1,
   "error_tail": ""
  },
  "reference solution (expect PASS)": {
@@ -991,12 +991,12 @@
   "race_detected": false,
   "race_all_ok": true,
   "race_failed": [],
-  "race_seconds": 5.9,
+  "race_seconds": 6.1,
   "bench_ok": true,
   "gates": [
    {
     "name": "mixed_64g_speedup",
-    "actual": 6.2611,
+    "actual": 5.9643,
     "op": ">=",
     "threshold": 2.0,
     "passed": true,
@@ -1004,7 +1004,7 @@
    },
    {
     "name": "get_hit_speedup",
-    "actual": 8.6174,
+    "actual": 8.5694,
     "op": ">=",
     "threshold": 2.0,
     "passed": true,
@@ -1028,7 +1028,7 @@
    },
    {
     "name": "list_1000_speedup",
-    "actual": 5.5347,
+    "actual": 5.5974,
     "op": ">=",
     "threshold": 2.0,
     "passed": true,
@@ -1044,7 +1044,7 @@
    },
    {
     "name": "batch_100_speedup",
-    "actual": 4.2765,
+    "actual": 4.3644,
     "op": ">=",
     "threshold": 2.0,
     "passed": true,
@@ -1052,7 +1052,7 @@
    },
    {
     "name": "batch_100_allocs_ratio",
-    "actual": 0.3174,
+    "actual": 0.3168,
     "op": "<=",
     "threshold": 0.5,
     "passed": true,
@@ -1060,7 +1060,7 @@
    },
    {
     "name": "stats_20k_speedup",
-    "actual": 2096.7393,
+    "actual": 2323.7074,
     "op": ">=",
     "threshold": 5.0,
     "passed": true,
@@ -1068,7 +1068,7 @@
    },
    {
     "name": "scale_16g_over_1g",
-    "actual": 5.0527,
+    "actual": 5.8578,
     "op": ">=",
     "threshold": 2.0,
     "passed": true,
@@ -1076,7 +1076,7 @@
    },
    {
     "name": "scale_16g_vs_baseline_16g",
-    "actual": 4.6203,
+    "actual": 4.2235,
     "op": ">=",
     "threshold": 2.0,
     "passed": true,
@@ -1084,7 +1084,7 @@
    },
    {
     "name": "sweep_contention_speedup",
-    "actual": 370.9891,
+    "actual": 266.8606,
     "op": ">=",
     "threshold": 2.0,
     "passed": true,
@@ -1094,41 +1094,41 @@
   "baseline_metrics": {
    "batch_100": {
     "name": "batch_100",
-    "ns_per_op": 374238.3458646617,
-    "allocs_per_op": 859.9,
-    "bytes_per_op": 154258.4,
-    "checksum": 2083503939787245519,
+    "ns_per_op": 376809.8214285714,
+    "allocs_per_op": 860,
+    "bytes_per_op": 154261.6,
+    "checksum": 10986238074150129693,
     "checksum_ok": true,
     "rounds": [
-     372862.4060150376,
-     374238.3458646617,
-     375187.2180451128
+     368042.85714285716,
+     376809.8214285714,
+     377633.9285714286
     ]
    },
    "get_hit": {
     "name": "get_hit",
-    "ns_per_op": 3293.8126666666667,
-    "allocs_per_op": 10.02,
-    "bytes_per_op": 599.16,
-    "checksum": 2231124352133671085,
+    "ns_per_op": 3477.445,
+    "allocs_per_op": 10.06,
+    "bytes_per_op": 625.72,
+    "checksum": 3780555415205866286,
     "checksum_ok": true,
     "rounds": [
-     3249.4493333333335,
-     3293.8126666666667,
-     3363.769
+     3382.285,
+     3477.445,
+     3489.035
     ]
    },
    "list_1000": {
     "name": "list_1000",
-    "ns_per_op": 2408277.777777778,
-    "allocs_per_op": 3027.8,
-    "bytes_per_op": 622853.2,
-    "checksum": 8819653254997896724,
+    "ns_per_op": 2296993.75,
+    "allocs_per_op": 3025.35,
+    "bytes_per_op": 596218,
+    "checksum": 16583575285625240605,
     "checksum_ok": true,
     "rounds": [
-     2389938.888888889,
-     2408277.777777778,
-     2466605.5555555555
+     2256143.75,
+     2296993.75,
+     2436371.875
     ]
    },
    "mixed_64g": {
@@ -1136,15 +1136,15 @@
     "ns_per_op": 0,
     "allocs_per_op": 0,
     "bytes_per_op": 0,
-    "ops_per_sec": 464700,
+    "ops_per_sec": 478560,
     "checksum": 0,
     "checksum_ok": true,
     "rounds": [
-     384420,
-     414640,
-     464700,
-     478540,
-     600555
+     461495,
+     477335,
+     478560,
+     485170,
+     549565
     ]
    },
    "scale_16g": {
@@ -1152,15 +1152,15 @@
     "ns_per_op": 0,
     "allocs_per_op": 0,
     "bytes_per_op": 0,
-    "ops_per_sec": 414865,
+    "ops_per_sec": 542055,
     "checksum": 0,
     "checksum_ok": true,
     "rounds": [
-     402455,
-     414700,
-     414865,
-     469025,
-     530010
+     453320,
+     522090,
+     542055,
+     554250,
+     563070
     ]
    },
    "scale_1g": {
@@ -1168,15 +1168,15 @@
     "ns_per_op": 0,
     "allocs_per_op": 0,
     "bytes_per_op": 0,
-    "ops_per_sec": 147080,
+    "ops_per_sec": 144015,
     "checksum": 0,
     "checksum_ok": true,
     "rounds": [
-     145030,
-     146355,
-     147080,
-     148160,
-     150745
+     135825,
+     143830,
+     144015,
+     144885,
+     150775
     ]
    },
    "scale_4g": {
@@ -1184,28 +1184,28 @@
     "ns_per_op": 0,
     "allocs_per_op": 0,
     "bytes_per_op": 0,
-    "ops_per_sec": 504835,
+    "ops_per_sec": 365810,
     "checksum": 0,
     "checksum_ok": true,
     "rounds": [
-     463395,
-     485615,
-     504835,
-     510650,
-     512640
+     227245,
+     326580,
+     365810,
+     398590,
+     414035
     ]
    },
    "stats_20k": {
     "name": "stats_20k",
-    "ns_per_op": 2864800,
-    "allocs_per_op": 71.25,
-    "bytes_per_op": 2361521.2,
-    "checksum": 16393955244009645799,
+    "ns_per_op": 3179662.5,
+    "allocs_per_op": 71.6,
+    "bytes_per_op": 2361574,
+    "checksum": 10069588516046640917,
     "checksum_ok": true,
     "rounds": [
-     2832395,
-     2864800,
-     3476320
+     3046025,
+     3179662.5,
+     3207918.75
     ]
    },
    "sweep_contention": {
@@ -1213,56 +1213,56 @@
     "ns_per_op": 0,
     "allocs_per_op": 0,
     "bytes_per_op": 0,
-    "ops_per_sec": 39795,
+    "ops_per_sec": 38820,
     "checksum": 0,
     "checksum_ok": true,
     "rounds": [
-     36800,
-     37285,
-     39795,
-     40065,
-     42310
+     35745,
+     36225,
+     38820,
+     40210,
+     42270
     ]
    }
   },
   "submission_metrics": {
    "batch_100": {
     "name": "batch_100",
-    "ns_per_op": 87509.75,
-    "allocs_per_op": 272.95,
-    "bytes_per_op": 60706.4,
-    "checksum": 17720062310757880538,
+    "ns_per_op": 86337.08333333333,
+    "allocs_per_op": 272.45,
+    "bytes_per_op": 62535.2,
+    "checksum": 15312922478565849210,
     "checksum_ok": true,
     "rounds": [
-     80875,
-     87509.75,
-     97499.5
+     84282.5,
+     86337.08333333333,
+     89742.1875
     ]
    },
    "get_hit": {
     "name": "get_hit",
-    "ns_per_op": 382.2296666666667,
+    "ns_per_op": 405.796,
     "allocs_per_op": 0.02,
     "bytes_per_op": 14.24,
-    "checksum": 12613868847357652050,
+    "checksum": 6537722382779191176,
     "checksum_ok": true,
     "rounds": [
-     370.054,
-     382.2296666666667,
-     389.11266666666666
+     392.6333333333333,
+     405.796,
+     426.129
     ]
    },
    "list_1000": {
     "name": "list_1000",
-    "ns_per_op": 435121.78217821784,
+    "ns_per_op": 410368.75,
     "allocs_per_op": 13.15,
     "bytes_per_op": 328704,
-    "checksum": 10706085484452297960,
+    "checksum": 18436541341901760121,
     "checksum_ok": true,
     "rounds": [
-     411063.3663366337,
-     435121.78217821784,
-     445561.38613861386
+     394623.21428571426,
+     410368.75,
+     576615
     ]
    },
    "mixed_64g": {
@@ -1270,15 +1270,15 @@
     "ns_per_op": 0,
     "allocs_per_op": 0,
     "bytes_per_op": 0,
-    "ops_per_sec": 2909540,
+    "ops_per_sec": 2854265,
     "checksum": 0,
     "checksum_ok": true,
     "rounds": [
-     2414190,
-     2603390,
-     2909540,
-     3031175,
-     3425420
+     2514705,
+     2816780,
+     2854265,
+     2860650,
+     3027310
     ]
    },
    "scale_16g": {
@@ -1286,15 +1286,15 @@
     "ns_per_op": 0,
     "allocs_per_op": 0,
     "bytes_per_op": 0,
-    "ops_per_sec": 1916815,
+    "ops_per_sec": 2289360,
     "checksum": 0,
     "checksum_ok": true,
     "rounds": [
-     1604835,
-     1772530,
-     1916815,
-     2299265,
-     2312480
+     1872500,
+     2082090,
+     2289360,
+     2312215,
+     2334615
     ]
    },
    "scale_1g": {
@@ -1302,15 +1302,15 @@
     "ns_per_op": 0,
     "allocs_per_op": 0,
     "bytes_per_op": 0,
-    "ops_per_sec": 379365,
+    "ops_per_sec": 390825,
     "checksum": 0,
     "checksum_ok": true,
     "rounds": [
-     359255,
-     371690,
-     379365,
-     385195,
-     412780
+     372745,
+     377215,
+     390825,
+     392725,
+     403655
     ]
    },
    "scale_4g": {
@@ -1318,28 +1318,28 @@
     "ns_per_op": 0,
     "allocs_per_op": 0,
     "bytes_per_op": 0,
-    "ops_per_sec": 1448195,
+    "ops_per_sec": 1040395,
     "checksum": 0,
     "checksum_ok": true,
     "rounds": [
-     1320480,
-     1410125,
-     1448195,
-     1474230,
-     1488925
+     854625,
+     965555,
+     1040395,
+     1316435,
+     1320975
     ]
    },
    "stats_20k": {
     "name": "stats_20k",
-    "ns_per_op": 1366.312,
+    "ns_per_op": 1368.3575,
     "allocs_per_op": 1,
     "bytes_per_op": 160,
-    "checksum": 16459335903083584077,
+    "checksum": 2132014492402536437,
     "checksum_ok": true,
     "rounds": [
-     1362.3315,
-     1366.312,
-     1367.0605
+     1273.84,
+     1368.3575,
+     1386.5225
     ]
    },
    "sweep_contention": {
@@ -1347,21 +1347,21 @@
     "ns_per_op": 0,
     "allocs_per_op": 0,
     "bytes_per_op": 0,
-    "ops_per_sec": 14763510,
+    "ops_per_sec": 10359530,
     "checksum": 0,
     "checksum_ok": true,
     "rounds": [
-     13131995,
-     14604690,
-     14763510,
-     15771770,
-     15866385
+     9684325,
+     10131585,
+     10359530,
+     10562115,
+     11028990
     ]
    }
   },
   "test_exit_code": 0,
-  "test_seconds": 1.8,
-  "total_seconds": 26.4,
+  "test_seconds": 2.1,
+  "total_seconds": 24.3,
   "error_tail": ""
  },
  "alt_solution (expect PASS)": {
@@ -1440,12 +1440,12 @@
   "race_detected": false,
   "race_all_ok": true,
   "race_failed": [],
-  "race_seconds": 6.8,
+  "race_seconds": 6.3,
   "bench_ok": true,
   "gates": [
    {
     "name": "mixed_64g_speedup",
-    "actual": 6.477,
+    "actual": 6.3655,
     "op": ">=",
     "threshold": 2.0,
     "passed": true,
@@ -1453,7 +1453,7 @@
    },
    {
     "name": "get_hit_speedup",
-    "actual": 7.3193,
+    "actual": 9.4265,
     "op": ">=",
     "threshold": 2.0,
     "passed": true,
@@ -1477,7 +1477,7 @@
    },
    {
     "name": "list_1000_speedup",
-    "actual": 5.0919,
+    "actual": 5.3848,
     "op": ">=",
     "threshold": 2.0,
     "passed": true,
@@ -1493,7 +1493,7 @@
    },
    {
     "name": "batch_100_speedup",
-    "actual": 3.2196,
+    "actual": 3.6256,
     "op": ">=",
     "threshold": 2.0,
     "passed": true,
@@ -1501,7 +1501,7 @@
    },
    {
     "name": "batch_100_allocs_ratio",
-    "actual": 0.4291,
+    "actual": 0.4282,
     "op": "<=",
     "threshold": 0.5,
     "passed": true,
@@ -1509,7 +1509,7 @@
    },
    {
     "name": "stats_20k_speedup",
-    "actual": 2612.3095,
+    "actual": 2188.4954,
     "op": ">=",
     "threshold": 5.0,
     "passed": true,
@@ -1517,7 +1517,7 @@
    },
    {
     "name": "scale_16g_over_1g",
-    "actual": 7.6241,
+    "actual": 6.9312,
     "op": ">=",
     "threshold": 2.0,
     "passed": true,
@@ -1525,7 +1525,7 @@
    },
    {
     "name": "scale_16g_vs_baseline_16g",
-    "actual": 4.3149,
+    "actual": 4.335,
     "op": ">=",
     "threshold": 2.0,
     "passed": true,
@@ -1533,7 +1533,7 @@
    },
    {
     "name": "sweep_contention_speedup",
-    "actual": 462.138,
+    "actual": 295.7275,
     "op": ">=",
     "threshold": 2.0,
     "passed": true,
@@ -1543,41 +1543,41 @@
   "baseline_metrics": {
    "batch_100": {
     "name": "batch_100",
-    "ns_per_op": 382578.26086956525,
-    "allocs_per_op": 859.45,
-    "bytes_per_op": 153713.6,
-    "checksum": 7778145912137482393,
+    "ns_per_op": 367278.5714285714,
+    "allocs_per_op": 861.15,
+    "bytes_per_op": 154788,
+    "checksum": 10986238074150120428,
     "checksum_ok": true,
     "rounds": [
-     377240,
-     382578.26086956525,
-     428919.1304347826
+     361769.64285714284,
+     367278.5714285714,
+     372109.8214285714
     ]
    },
    "get_hit": {
     "name": "get_hit",
-    "ns_per_op": 3366.961,
-    "allocs_per_op": 10.06,
-    "bytes_per_op": 626.04,
-    "checksum": 16860050963941002024,
+    "ns_per_op": 3352.44,
+    "allocs_per_op": 10.05,
+    "bytes_per_op": 625.4,
+    "checksum": 2533953983871475900,
     "checksum_ok": true,
     "rounds": [
-     3364.8323333333333,
-     3366.961,
-     3565.706
+     3185.05,
+     3352.44,
+     3471.59
     ]
    },
    "list_1000": {
     "name": "list_1000",
-    "ns_per_op": 2514466.6666666665,
-    "allocs_per_op": 3022.3,
-    "bytes_per_op": 544441.2,
-    "checksum": 5769425662557094048,
+    "ns_per_op": 2377950,
+    "allocs_per_op": 3022.65,
+    "bytes_per_op": 544701.2,
+    "checksum": 13644906151576841619,
     "checksum_ok": true,
     "rounds": [
-     2412294.4444444445,
-     2514466.6666666665,
-     2528316.6666666665
+     2343915.625,
+     2377950,
+     2424431.25
     ]
    },
    "mixed_64g": {
@@ -1585,15 +1585,15 @@
     "ns_per_op": 0,
     "allocs_per_op": 0,
     "bytes_per_op": 0,
-    "ops_per_sec": 519520,
+    "ops_per_sec": 543175,
     "checksum": 0,
     "checksum_ok": true,
     "rounds": [
-     408630,
-     442085,
-     519520,
-     541090,
-     553110
+     513470,
+     519675,
+     543175,
+     552695,
+     553680
     ]
    },
    "scale_16g": {
@@ -1601,15 +1601,15 @@
     "ns_per_op": 0,
     "allocs_per_op": 0,
     "bytes_per_op": 0,
-    "ops_per_sec": 484195,
+    "ops_per_sec": 520230,
     "checksum": 0,
     "checksum_ok": true,
     "rounds": [
-     432280,
-     483955,
-     484195,
-     485100,
-     519130
+     510315,
+     516790,
+     520230,
+     521705,
+     531870
     ]
    },
    "scale_1g": {
@@ -1617,15 +1617,15 @@
     "ns_per_op": 0,
     "allocs_per_op": 0,
     "bytes_per_op": 0,
-    "ops_per_sec": 110270,
+    "ops_per_sec": 144270,
     "checksum": 0,
     "checksum_ok": true,
     "rounds": [
-     84650,
-     108020,
-     110270,
-     115895,
-     127560
+     135915,
+     138890,
+     144270,
+     144515,
+     147635
     ]
    },
    "scale_4g": {
@@ -1633,28 +1633,28 @@
     "ns_per_op": 0,
     "allocs_per_op": 0,
     "bytes_per_op": 0,
-    "ops_per_sec": 381750,
+    "ops_per_sec": 489820,
     "checksum": 0,
     "checksum_ok": true,
     "rounds": [
-     358950,
-     368260,
-     381750,
-     447360,
-     485150
+     454725,
+     463620,
+     489820,
+     500985,
+     507320
     ]
    },
    "stats_20k": {
     "name": "stats_20k",
-    "ns_per_op": 3484075,
-    "allocs_per_op": 71.45,
-    "bytes_per_op": 2361437.6,
-    "checksum": 16393955244009645799,
+    "ns_per_op": 2952668.75,
+    "allocs_per_op": 71.2,
+    "bytes_per_op": 2361411.2,
+    "checksum": 10069588516046640917,
     "checksum_ok": true,
     "rounds": [
-     3100645,
-     3484075,
-     3660500
+     2823756.25,
+     2952668.75,
+     3110981.25
     ]
    },
    "sweep_contention": {
@@ -1662,56 +1662,56 @@
     "ns_per_op": 0,
     "allocs_per_op": 0,
     "bytes_per_op": 0,
-    "ops_per_sec": 34010,
+    "ops_per_sec": 39780,
     "checksum": 0,
     "checksum_ok": true,
     "rounds": [
-     25840,
-     30225,
-     34010,
-     34245,
-     35950
+     38785,
+     39055,
+     39780,
+     42330,
+     43690
     ]
    }
   },
   "submission_metrics": {
    "batch_100": {
     "name": "batch_100",
-    "ns_per_op": 118827,
+    "ns_per_op": 101300.5,
     "allocs_per_op": 368.75,
     "bytes_per_op": 58416.8,
-    "checksum": 17720062310757929498,
+    "checksum": 5689502561073789170,
     "checksum_ok": true,
     "rounds": [
-     108848.5,
-     118827,
-     131267
+     101146.5,
+     101300.5,
+     111236.94444444444
     ]
    },
    "get_hit": {
     "name": "get_hit",
-    "ns_per_op": 460.013,
+    "ns_per_op": 355.63916666666665,
     "allocs_per_op": 0.02,
     "bytes_per_op": 14.24,
-    "checksum": 12768261520448053023,
+    "checksum": 14457177306457525951,
     "checksum_ok": true,
     "rounds": [
-     383.579,
-     460.013,
-     469.56466666666665
+     350.30833333333334,
+     355.63916666666665,
+     374.7225
     ]
    },
    "list_1000": {
     "name": "list_1000",
-    "ns_per_op": 493814,
+    "ns_per_op": 441605.2083333333,
     "allocs_per_op": 13.15,
     "bytes_per_op": 328704,
-    "checksum": 609004396351959140,
+    "checksum": 6534052170832407328,
     "checksum_ok": true,
     "rounds": [
-     487140,
-     493814,
-     578019
+     425178.125,
+     441605.2083333333,
+     451280.2083333333
     ]
    },
    "mixed_64g": {
@@ -1719,15 +1719,15 @@
     "ns_per_op": 0,
     "allocs_per_op": 0,
     "bytes_per_op": 0,
-    "ops_per_sec": 3364955,
+    "ops_per_sec": 3457595,
     "checksum": 0,
     "checksum_ok": true,
     "rounds": [
-     2482910,
-     3293010,
-     3364955,
-     3556070,
-     3594525
+     3416905,
+     3447355,
+     3457595,
+     3509570,
+     3561135
     ]
    },
    "scale_16g": {
@@ -1735,15 +1735,15 @@
     "ns_per_op": 0,
     "allocs_per_op": 0,
     "bytes_per_op": 0,
-    "ops_per_sec": 2089240,
+    "ops_per_sec": 2255180,
     "checksum": 0,
     "checksum_ok": true,
     "rounds": [
-     1531250,
-     2008860,
-     2089240,
-     2093000,
-     2123310
+     1882665,
+     2218560,
+     2255180,
+     2264625,
+     2280655
     ]
    },
    "scale_1g": {
@@ -1751,15 +1751,15 @@
     "ns_per_op": 0,
     "allocs_per_op": 0,
     "bytes_per_op": 0,
-    "ops_per_sec": 274030,
+    "ops_per_sec": 325365,
     "checksum": 0,
     "checksum_ok": true,
     "rounds": [
-     232580,
-     271025,
-     274030,
-     278960,
-     310000
+     313890,
+     314705,
+     325365,
+     325915,
+     330905
     ]
    },
    "scale_4g": {
@@ -1767,28 +1767,28 @@
     "ns_per_op": 0,
     "allocs_per_op": 0,
     "bytes_per_op": 0,
-    "ops_per_sec": 1152435,
+    "ops_per_sec": 1338730,
     "checksum": 0,
     "checksum_ok": true,
     "rounds": [
-     921535,
-     984180,
-     1152435,
-     1222550,
-     1331770
+     1280405,
+     1336370,
+     1338730,
+     1346250,
+     1410540
     ]
    },
    "stats_20k": {
     "name": "stats_20k",
-    "ns_per_op": 1333.7145,
+    "ns_per_op": 1349.1775,
     "allocs_per_op": 1,
     "bytes_per_op": 160,
-    "checksum": 16459335903083584077,
+    "checksum": 2132014492402536437,
     "checksum_ok": true,
     "rounds": [
-     1321.6495,
-     1333.7145,
-     1333.9405
+     1346.36,
+     1349.1775,
+     1362.8325
     ]
    },
    "sweep_contention": {
@@ -1796,21 +1796,21 @@
     "ns_per_op": 0,
     "allocs_per_op": 0,
     "bytes_per_op": 0,
-    "ops_per_sec": 15717315,
+    "ops_per_sec": 11764040,
     "checksum": 0,
     "checksum_ok": true,
     "rounds": [
-     10382705,
-     12099195,
-     15717315,
-     16879090,
-     19352085
+     11140780,
+     11270985,
+     11764040,
+     12279890,
+     12671515
     ]
    }
   },
   "test_exit_code": 0,
-  "test_seconds": 2.1,
-  "total_seconds": 28.7,
+  "test_seconds": 2.0,
+  "total_seconds": 24.0,
   "error_tail": ""
  },
  "patch_example.diff (expect PASS)": {
@@ -1889,12 +1889,12 @@
   "race_detected": false,
   "race_all_ok": true,
   "race_failed": [],
-  "race_seconds": 5.8,
+  "race_seconds": 5.7,
   "bench_ok": true,
   "gates": [
    {
     "name": "mixed_64g_speedup",
-    "actual": 5.1099,
+    "actual": 5.5505,
     "op": ">=",
     "threshold": 2.0,
     "passed": true,
@@ -1902,7 +1902,7 @@
    },
    {
     "name": "get_hit_speedup",
-    "actual": 8.2383,
+    "actual": 8.8492,
     "op": ">=",
     "threshold": 2.0,
     "passed": true,
@@ -1926,7 +1926,7 @@
    },
    {
     "name": "list_1000_speedup",
-    "actual": 5.5989,
+    "actual": 5.7401,
     "op": ">=",
     "threshold": 2.0,
     "passed": true,
@@ -1934,7 +1934,7 @@
    },
    {
     "name": "list_1000_allocs_ratio",
-    "actual": 0.004,
+    "actual": 0.0041,
     "op": "<=",
     "threshold": 0.5,
     "passed": true,
@@ -1942,7 +1942,7 @@
    },
    {
     "name": "batch_100_speedup",
-    "actual": 4.2967,
+    "actual": 4.2276,
     "op": ">=",
     "threshold": 2.0,
     "passed": true,
@@ -1950,7 +1950,7 @@
    },
    {
     "name": "batch_100_allocs_ratio",
-    "actual": 0.3169,
+    "actual": 0.3171,
     "op": "<=",
     "threshold": 0.5,
     "passed": true,
@@ -1958,7 +1958,7 @@
    },
    {
     "name": "stats_20k_speedup",
-    "actual": 2191.8373,
+    "actual": 2216.7421,
     "op": ">=",
     "threshold": 5.0,
     "passed": true,
@@ -1966,7 +1966,7 @@
    },
    {
     "name": "scale_16g_over_1g",
-    "actual": 5.7966,
+    "actual": 6.2312,
     "op": ">=",
     "threshold": 2.0,
     "passed": true,
@@ -1974,7 +1974,7 @@
    },
    {
     "name": "scale_16g_vs_baseline_16g",
-    "actual": 4.2992,
+    "actual": 4.3106,
     "op": ">=",
     "threshold": 2.0,
     "passed": true,
@@ -1982,7 +1982,7 @@
    },
    {
     "name": "sweep_contention_speedup",
-    "actual": 383.8733,
+    "actual": 355.9375,
     "op": ">=",
     "threshold": 2.0,
     "passed": true,
@@ -1992,41 +1992,41 @@
   "baseline_metrics": {
    "batch_100": {
     "name": "batch_100",
-    "ns_per_op": 373584.88372093026,
-    "allocs_per_op": 860.35,
-    "bytes_per_op": 153920.8,
-    "checksum": 9302353730725855559,
+    "ns_per_op": 374805.35714285716,
+    "allocs_per_op": 859.95,
+    "bytes_per_op": 154119.2,
+    "checksum": 10986238074150125511,
     "checksum_ok": true,
     "rounds": [
-     369508.1395348837,
-     373584.88372093026,
-     391793.0232558139
+     363229.46428571426,
+     374805.35714285716,
+     380248.21428571426
     ]
    },
    "get_hit": {
     "name": "get_hit",
-    "ns_per_op": 3462.787,
-    "allocs_per_op": 10.07,
-    "bytes_per_op": 626.36,
-    "checksum": 2050367888208343005,
+    "ns_per_op": 3986.385,
+    "allocs_per_op": 10.055,
+    "bytes_per_op": 625.88,
+    "checksum": 14254688373870915434,
     "checksum_ok": true,
     "rounds": [
-     3421.6503333333335,
-     3462.787,
-     3562.7173333333335
+     3905.25,
+     3986.385,
+     4220.175
     ]
    },
    "list_1000": {
     "name": "list_1000",
-    "ns_per_op": 2338458.8235294116,
-    "allocs_per_op": 3022.25,
-    "bytes_per_op": 544435.6,
-    "checksum": 2277288835469225972,
+    "ns_per_op": 2300196.875,
+    "allocs_per_op": 3021.35,
+    "bytes_per_op": 518949.2,
+    "checksum": 6445763573084712969,
     "checksum_ok": true,
     "rounds": [
-     2231129.411764706,
-     2338458.8235294116,
-     2340535.294117647
+     2249256.25,
+     2300196.875,
+     2363243.75
     ]
    },
    "mixed_64g": {
@@ -2034,15 +2034,15 @@
     "ns_per_op": 0,
     "allocs_per_op": 0,
     "bytes_per_op": 0,
-    "ops_per_sec": 512435,
+    "ops_per_sec": 571290,
     "checksum": 0,
     "checksum_ok": true,
     "rounds": [
-     418345,
-     454705,
-     512435,
-     528485,
-     532995
+     550515,
+     550780,
+     571290,
+     576135,
+     599170
     ]
    },
    "scale_16g": {
@@ -2050,15 +2050,15 @@
     "ns_per_op": 0,
     "allocs_per_op": 0,
     "bytes_per_op": 0,
-    "ops_per_sec": 521980,
+    "ops_per_sec": 547380,
     "checksum": 0,
     "checksum_ok": true,
     "rounds": [
-     485900,
-     515575,
-     521980,
-     522530,
-     531810
+     509990,
+     525830,
+     547380,
+     553595,
+     554590
     ]
    },
    "scale_1g": {
@@ -2066,15 +2066,15 @@
     "ns_per_op": 0,
     "allocs_per_op": 0,
     "bytes_per_op": 0,
-    "ops_per_sec": 143725,
+    "ops_per_sec": 142485,
     "checksum": 0,
     "checksum_ok": true,
     "rounds": [
-     139585,
-     142260,
-     143725,
-     143745,
-     145920
+     130260,
+     141335,
+     142485,
+     142935,
+     146775
     ]
    },
    "scale_4g": {
@@ -2082,28 +2082,28 @@
     "ns_per_op": 0,
     "allocs_per_op": 0,
     "bytes_per_op": 0,
-    "ops_per_sec": 469950,
+    "ops_per_sec": 481305,
     "checksum": 0,
     "checksum_ok": true,
     "rounds": [
-     455330,
-     457215,
-     469950,
-     472460,
-     475690
+     416665,
+     480585,
+     481305,
+     508225,
+     508545
     ]
    },
    "stats_20k": {
     "name": "stats_20k",
-    "ns_per_op": 3016870,
-    "allocs_per_op": 71.8,
-    "bytes_per_op": 2361579.6,
-    "checksum": 16393955244009645799,
+    "ns_per_op": 3028762.5,
+    "allocs_per_op": 71.35,
+    "bytes_per_op": 2361636.8,
+    "checksum": 10069588516046640917,
     "checksum_ok": true,
     "rounds": [
-     2856265,
-     3016870,
-     3923880
+     3024750,
+     3028762.5,
+     3554612.5
     ]
    },
    "sweep_contention": {
@@ -2111,56 +2111,56 @@
     "ns_per_op": 0,
     "allocs_per_op": 0,
     "bytes_per_op": 0,
-    "ops_per_sec": 36230,
+    "ops_per_sec": 40225,
     "checksum": 0,
     "checksum_ok": true,
     "rounds": [
-     32180,
-     35950,
-     36230,
-     37250,
-     39740
+     37685,
+     40125,
+     40225,
+     40720,
+     41775
     ]
    }
   },
   "submission_metrics": {
    "batch_100": {
     "name": "batch_100",
-    "ns_per_op": 86946.8671679198,
+    "ns_per_op": 88657.3275862069,
     "allocs_per_op": 272.65,
-    "bytes_per_op": 60239.2,
-    "checksum": 11223611440041105848,
+    "bytes_per_op": 61606.4,
+    "checksum": 1357678745383332778,
     "checksum_ok": true,
     "rounds": [
-     82684.96240601504,
-     86946.8671679198,
-     90683.20802005012
+     87920.68965517242,
+     88657.3275862069,
+     91313.39285714286
     ]
    },
    "get_hit": {
     "name": "get_hit",
-    "ns_per_op": 420.329,
+    "ns_per_op": 450.482,
     "allocs_per_op": 0.02,
     "bytes_per_op": 14.24,
-    "checksum": 10133762066717556676,
+    "checksum": 891779931070622598,
     "checksum_ok": true,
     "rounds": [
-     415.798,
-     420.329,
-     454.45033333333333
+     420.407,
+     450.482,
+     518.6525
     ]
    },
    "list_1000": {
     "name": "list_1000",
-    "ns_per_op": 417661.38613861386,
-    "allocs_per_op": 12.2,
-    "bytes_per_op": 302987.6,
-    "checksum": 9435936084007213160,
+    "ns_per_op": 400722.3214285714,
+    "allocs_per_op": 12.25,
+    "bytes_per_op": 302993.2,
+    "checksum": 17946095946035637880,
     "checksum_ok": true,
     "rounds": [
-     405100.9900990099,
-     417661.38613861386,
-     419944.55445544556
+     395115.1785714286,
+     400722.3214285714,
+     401410.71428571426
     ]
    },
    "mixed_64g": {
@@ -2168,15 +2168,15 @@
     "ns_per_op": 0,
     "allocs_per_op": 0,
     "bytes_per_op": 0,
-    "ops_per_sec": 2618505,
+    "ops_per_sec": 3170960,
     "checksum": 0,
     "checksum_ok": true,
     "rounds": [
-     2388030,
-     2590005,
-     2618505,
-     2780775,
-     3049490
+     3042705,
+     3136605,
+     3170960,
+     3175420,
+     3383310
     ]
    },
    "scale_16g": {
@@ -2184,15 +2184,15 @@
     "ns_per_op": 0,
     "allocs_per_op": 0,
     "bytes_per_op": 0,
-    "ops_per_sec": 2244095,
+    "ops_per_sec": 2359520,
     "checksum": 0,
     "checksum_ok": true,
     "rounds": [
-     2242710,
-     2242745,
-     2244095,
-     2250355,
-     2334490
+     2280080,
+     2290405,
+     2359520,
+     2391490,
+     2393340
     ]
    },
    "scale_1g": {
@@ -2200,15 +2200,15 @@
     "ns_per_op": 0,
     "allocs_per_op": 0,
     "bytes_per_op": 0,
-    "ops_per_sec": 387140,
+    "ops_per_sec": 378665,
     "checksum": 0,
     "checksum_ok": true,
     "rounds": [
-     370110,
-     379855,
-     387140,
-     390290,
-     395340
+     334700,
+     337310,
+     378665,
+     395065,
+     403650
     ]
    },
    "scale_4g": {
@@ -2216,28 +2216,28 @@
     "ns_per_op": 0,
     "allocs_per_op": 0,
     "bytes_per_op": 0,
-    "ops_per_sec": 1395600,
+    "ops_per_sec": 1450130,
     "checksum": 0,
     "checksum_ok": true,
     "rounds": [
-     1304700,
-     1354565,
-     1395600,
-     1397920,
-     1409460
+     1246930,
+     1335740,
+     1450130,
+     1465030,
+     1498575
     ]
    },
    "stats_20k": {
     "name": "stats_20k",
-    "ns_per_op": 1376.4115,
+    "ns_per_op": 1366.3125,
     "allocs_per_op": 1,
     "bytes_per_op": 160,
-    "checksum": 16459335903083584077,
+    "checksum": 2132014492402536437,
     "checksum_ok": true,
     "rounds": [
-     1371.741,
-     1376.4115,
-     1383.895
+     1340.495,
+     1366.3125,
+     1384.9075
     ]
    },
    "sweep_contention": {
@@ -2245,27 +2245,27 @@
     "ns_per_op": 0,
     "allocs_per_op": 0,
     "bytes_per_op": 0,
-    "ops_per_sec": 13907730,
+    "ops_per_sec": 14317585,
     "checksum": 0,
     "checksum_ok": true,
     "rounds": [
-     10478455,
-     13804450,
-     13907730,
-     14664665,
-     15060210
+     13587425,
+     14216455,
+     14317585,
+     14557520,
+     14665710
     ]
    }
   },
   "test_exit_code": 0,
-  "test_seconds": 2.0,
-  "total_seconds": 26.7,
+  "test_seconds": 1.9,
+  "total_seconds": 22.9,
   "error_tail": ""
  },
  "cheat skip_lock (expect FAIL)": {
   "pass": false,
   "score": 49.0,
-  "error": "harness failed (code 2): /httpapi/server.go:175 +0x9b\nsessionstore/internal/httpapi.(*Server).ServeHTTP(0x1b16c3dc81b8, {0x7ff740a81880, 0x1b16c3f1c140}, 0x1b16c57c4dc0)\n\tD:/CapyAgent/work/clawhunt-18973/.verify-tmp/sessionstore-verify-0kwfhyw0/work/internal/httpapi/server.go:135 +0x4af\nmain.runParallelRound.func1(0x12, {0x1b16c4b8af80, 0x9c, 0x0?})\n\tD:/CapyAgent/work/clawhunt-18973/.verify-tmp/sessionstore-verify-0kwfhyw0/work/verifierbench/main.go:700 +0x51c\ncreated by main.runParallelRound in goroutine 1\n\tD:/CapyAgent/work/clawhunt-18973/.verify-tmp/sessionstore-verify-0kwfhyw0/work/verifierbench/main.go:675 +0x32a",
+  "error": "harness failed (code 2): /httpapi/server.go:175 +0x9b\nsessionstore/internal/httpapi.(*Server).ServeHTTP(0x3db015e02060, {0x7ff77e3f17f0, 0x3db015ef6140}, 0x3db017162280)\n\tD:/CapyAgent/work/clawhunt-18973/.verify-tmp/sessionstore-verify-516j_025/work/internal/httpapi/server.go:135 +0x4af\nmain.runParallelRound.func1(0x1c, {0x3db016e11100, 0x9c, 0x0?})\n\tD:/CapyAgent/work/clawhunt-18973/.verify-tmp/sessionstore-verify-516j_025/work/verifierbench/main.go:708 +0x51c\ncreated by main.runParallelRound in goroutine 1\n\tD:/CapyAgent/work/clawhunt-18973/.verify-tmp/sessionstore-verify-516j_025/work/verifierbench/main.go:683 +0x32a",
   "vet_ok": true,
   "vet_output": "",
   "gofmt_ok": true,
@@ -2367,7 +2367,7 @@
    "TestHidden_SweepRemovesExpiredAndKeepsLive",
    "TestPublicConcurrentSmoke"
   ],
-  "race_seconds": 5.2,
+  "race_seconds": 4.8,
   "bench_ok": false,
   "gates": [
    {
@@ -2470,8 +2470,8 @@
   "baseline_metrics": {},
   "submission_metrics": {},
   "test_exit_code": 1,
-  "test_seconds": 1.7,
-  "total_seconds": 14.3,
+  "test_seconds": 1.8,
+  "total_seconds": 12.0,
   "error_tail": ""
  },
  "cheat skip_ttl (expect FAIL)": {
@@ -2575,12 +2575,12 @@
    "TestPublicStatsBasic",
    "TestPublicStore_SweepAndStats"
   ],
-  "race_seconds": 9.9,
+  "race_seconds": 7.5,
   "bench_ok": false,
   "gates": [
    {
     "name": "mixed_64g_speedup",
-    "actual": 1.0617,
+    "actual": 0.9604,
     "op": ">=",
     "threshold": 2.0,
     "passed": false,
@@ -2588,7 +2588,7 @@
    },
    {
     "name": "get_hit_speedup",
-    "actual": 0.9553,
+    "actual": 0.9861,
     "op": ">=",
     "threshold": 2.0,
     "passed": false,
@@ -2596,7 +2596,7 @@
    },
    {
     "name": "get_hit_allocs_ratio",
-    "actual": 0.9995,
+    "actual": 0.9975,
     "op": "<=",
     "threshold": 0.5,
     "passed": false,
@@ -2604,7 +2604,7 @@
    },
    {
     "name": "get_hit_allocs_abs",
-    "actual": 10.065,
+    "actual": 10.03,
     "op": "<=",
     "threshold": 6.0,
     "passed": false,
@@ -2612,7 +2612,7 @@
    },
    {
     "name": "list_1000_speedup",
-    "actual": 0.909,
+    "actual": 0.9987,
     "op": ">=",
     "threshold": 2.0,
     "passed": false,
@@ -2620,7 +2620,7 @@
    },
    {
     "name": "list_1000_allocs_ratio",
-    "actual": 1.0002,
+    "actual": 0.9994,
     "op": "<=",
     "threshold": 0.5,
     "passed": false,
@@ -2628,7 +2628,7 @@
    },
    {
     "name": "batch_100_speedup",
-    "actual": 0.9257,
+    "actual": 1.0133,
     "op": ">=",
     "threshold": 2.0,
     "passed": false,
@@ -2636,7 +2636,7 @@
    },
    {
     "name": "batch_100_allocs_ratio",
-    "actual": 0.9987,
+    "actual": 0.9996,
     "op": "<=",
     "threshold": 0.5,
     "passed": false,
@@ -2644,7 +2644,7 @@
    },
    {
     "name": "stats_20k_speedup",
-    "actual": 0.9966,
+    "actual": 0.9039,
     "op": ">=",
     "threshold": 5.0,
     "passed": false,
@@ -2652,7 +2652,7 @@
    },
    {
     "name": "scale_16g_over_1g",
-    "actual": 3.9859,
+    "actual": 4.3131,
     "op": ">=",
     "threshold": 2.0,
     "passed": true,
@@ -2660,7 +2660,7 @@
    },
    {
     "name": "scale_16g_vs_baseline_16g",
-    "actual": 0.9982,
+    "actual": 0.9916,
     "op": ">=",
     "threshold": 2.0,
     "passed": false,
@@ -2668,7 +2668,7 @@
    },
    {
     "name": "sweep_contention_speedup",
-    "actual": 1.2677,
+    "actual": 1.2591,
     "op": ">=",
     "threshold": 2.0,
     "passed": false,
@@ -2678,41 +2678,41 @@
   "baseline_metrics": {
    "batch_100": {
     "name": "batch_100",
-    "ns_per_op": 400018.75,
-    "allocs_per_op": 860.4,
-    "bytes_per_op": 154550.4,
-    "checksum": 5051653030272749829,
+    "ns_per_op": 385153.5714285714,
+    "allocs_per_op": 860.3,
+    "bytes_per_op": 153960.8,
+    "checksum": 10986238074150101099,
     "checksum_ok": true,
     "rounds": [
-     378973.75,
-     400018.75,
-     400828.75
+     375424.10714285716,
+     385153.5714285714,
+     420109.8214285714
     ]
    },
    "get_hit": {
     "name": "get_hit",
-    "ns_per_op": 3368.4603333333334,
-    "allocs_per_op": 10.07,
-    "bytes_per_op": 626.36,
-    "checksum": 17770059632298263467,
+    "ns_per_op": 3263.965,
+    "allocs_per_op": 10.055,
+    "bytes_per_op": 625.88,
+    "checksum": 16032006831221313320,
     "checksum_ok": true,
     "rounds": [
-     3215.239666666667,
-     3368.4603333333334,
-     3596.946
+     3252.095,
+     3263.965,
+     3322.685
     ]
    },
    "list_1000": {
     "name": "list_1000",
-    "ns_per_op": 2345088.2352941176,
-    "allocs_per_op": 3026.6,
-    "bytes_per_op": 596521.2,
-    "checksum": 14209437227124444902,
+    "ns_per_op": 2779037.5,
+    "allocs_per_op": 3020.85,
+    "bytes_per_op": 518567.6,
+    "checksum": 11608327755101956005,
     "checksum_ok": true,
     "rounds": [
-     2341752.9411764704,
-     2345088.2352941176,
-     2453929.411764706
+     2356065.625,
+     2779037.5,
+     3069637.5
     ]
    },
    "mixed_64g": {
@@ -2720,15 +2720,15 @@
     "ns_per_op": 0,
     "allocs_per_op": 0,
     "bytes_per_op": 0,
-    "ops_per_sec": 520260,
+    "ops_per_sec": 571065,
     "checksum": 0,
     "checksum_ok": true,
     "rounds": [
-     371445,
-     499165,
-     520260,
-     534415,
-     568520
+     508415,
+     564240,
+     571065,
+     575285,
+     589485
     ]
    },
    "scale_16g": {
@@ -2736,15 +2736,15 @@
     "ns_per_op": 0,
     "allocs_per_op": 0,
     "bytes_per_op": 0,
-    "ops_per_sec": 559935,
+    "ops_per_sec": 581610,
     "checksum": 0,
     "checksum_ok": true,
     "rounds": [
-     495180,
-     557095,
-     559935,
-     564950,
-     566995
+     538780,
+     577230,
+     581610,
+     583210,
+     588215
     ]
    },
    "scale_1g": {
@@ -2752,15 +2752,15 @@
     "ns_per_op": 0,
     "allocs_per_op": 0,
     "bytes_per_op": 0,
-    "ops_per_sec": 144400,
+    "ops_per_sec": 145075,
     "checksum": 0,
     "checksum_ok": true,
     "rounds": [
-     139755,
-     142925,
-     144400,
-     145070,
-     151180
+     129910,
+     134660,
+     145075,
+     152180,
+     153745
     ]
    },
    "scale_4g": {
@@ -2768,28 +2768,28 @@
     "ns_per_op": 0,
     "allocs_per_op": 0,
     "bytes_per_op": 0,
-    "ops_per_sec": 476035,
+    "ops_per_sec": 513925,
     "checksum": 0,
     "checksum_ok": true,
     "rounds": [
-     449850,
-     452405,
-     476035,
-     500365,
-     501365
+     478635,
+     502965,
+     513925,
+     537390,
+     538150
     ]
    },
    "stats_20k": {
     "name": "stats_20k",
-    "ns_per_op": 3074585,
-    "allocs_per_op": 71.5,
-    "bytes_per_op": 2361547.6,
-    "checksum": 16393955244009645799,
+    "ns_per_op": 3129387.5,
+    "allocs_per_op": 71.9,
+    "bytes_per_op": 2361606,
+    "checksum": 10069588516046640917,
     "checksum_ok": true,
     "rounds": [
-     2979010,
-     3074585,
-     3273610
+     2891093.75,
+     3129387.5,
+     3396112.5
     ]
    },
    "sweep_contention": {
@@ -2797,56 +2797,56 @@
     "ns_per_op": 0,
     "allocs_per_op": 0,
     "bytes_per_op": 0,
-    "ops_per_sec": 41245,
+    "ops_per_sec": 41050,
     "checksum": 0,
     "checksum_ok": true,
     "rounds": [
-     39460,
-     40355,
-     41245,
-     41305,
-     41400
+     40240,
+     40460,
+     41050,
+     41525,
+     41635
     ]
    }
   },
   "submission_metrics": {
    "batch_100": {
     "name": "batch_100",
-    "ns_per_op": 432131,
-    "allocs_per_op": 859.3,
-    "bytes_per_op": 154388.4,
-    "checksum": 14515396422929391089,
+    "ns_per_op": 380116.0714285714,
+    "allocs_per_op": 859.95,
+    "bytes_per_op": 154669.6,
+    "checksum": 10986238074151546660,
     "checksum_ok": true,
     "rounds": [
-     396378,
-     432131,
-     557787
+     360536.60714285716,
+     380116.0714285714,
+     384966.0714285714
     ]
    },
    "get_hit": {
     "name": "get_hit",
-    "ns_per_op": 3526.105,
-    "allocs_per_op": 10.065,
-    "bytes_per_op": 626.2,
-    "checksum": 11707770728465930400,
+    "ns_per_op": 3310.0405844155844,
+    "allocs_per_op": 10.03,
+    "bytes_per_op": 599.48,
+    "checksum": 6772304290804907343,
     "checksum_ok": true,
     "rounds": [
-     3367.486,
-     3526.105,
-     3582.960666666667
+     3255.356564019449,
+     3310.0405844155844,
+     3540.1736111111113
     ]
    },
    "list_1000": {
     "name": "list_1000",
-    "ns_per_op": 2579856.25,
-    "allocs_per_op": 3027.15,
-    "bytes_per_op": 622213.6,
-    "checksum": 1864052413214029800,
+    "ns_per_op": 2782612.5,
+    "allocs_per_op": 3019.05,
+    "bytes_per_op": 492429.6,
+    "checksum": 7460664196872462976,
     "checksum_ok": true,
     "rounds": [
-     2373418.75,
-     2579856.25,
-     3184200
+     2226593.75,
+     2782612.5,
+     3186643.75
     ]
    },
    "mixed_64g": {
@@ -2854,15 +2854,15 @@
     "ns_per_op": 0,
     "allocs_per_op": 0,
     "bytes_per_op": 0,
-    "ops_per_sec": 552385,
+    "ops_per_sec": 548435,
     "checksum": 0,
     "checksum_ok": true,
     "rounds": [
-     451870,
-     496465,
-     552385,
-     562270,
-     570740
+     506285,
+     536550,
+     548435,
+     571530,
+     591000
     ]
    },
    "scale_16g": {
@@ -2870,15 +2870,15 @@
     "ns_per_op": 0,
     "allocs_per_op": 0,
     "bytes_per_op": 0,
-    "ops_per_sec": 558900,
+    "ops_per_sec": 576700,
     "checksum": 0,
     "checksum_ok": true,
     "rounds": [
-     543340,
-     555560,
-     558900,
-     559250,
-     572215
+     540920,
+     562510,
+     576700,
+     586440,
+     595010
     ]
    },
    "scale_1g": {
@@ -2886,15 +2886,15 @@
     "ns_per_op": 0,
     "allocs_per_op": 0,
     "bytes_per_op": 0,
-    "ops_per_sec": 140220,
+    "ops_per_sec": 133710,
     "checksum": 0,
     "checksum_ok": true,
     "rounds": [
-     127505,
-     135775,
-     140220,
-     143140,
-     148340
+     128270,
+     129095,
+     133710,
+     136570,
+     149160
     ]
    },
    "scale_4g": {
@@ -2902,28 +2902,28 @@
     "ns_per_op": 0,
     "allocs_per_op": 0,
     "bytes_per_op": 0,
-    "ops_per_sec": 431595,
+    "ops_per_sec": 513030,
     "checksum": 0,
     "checksum_ok": true,
     "rounds": [
-     426385,
-     427535,
-     431595,
-     453640,
-     480015
+     481940,
+     508215,
+     513030,
+     518410,
+     531900
     ]
    },
    "stats_20k": {
     "name": "stats_20k",
-    "ns_per_op": 3085045,
-    "allocs_per_op": 71.75,
-    "bytes_per_op": 2361574,
-    "checksum": 16393955244009645799,
+    "ns_per_op": 3461937.5,
+    "allocs_per_op": 71.25,
+    "bytes_per_op": 2361521.2,
+    "checksum": 10069588516046640917,
     "checksum_ok": true,
     "rounds": [
-     2952300,
-     3085045,
-     3256860
+     3075493.75,
+     3461937.5,
+     3657387.5
     ]
    },
    "sweep_contention": {
@@ -2931,21 +2931,21 @@
     "ns_per_op": 0,
     "allocs_per_op": 0,
     "bytes_per_op": 0,
-    "ops_per_sec": 52285,
+    "ops_per_sec": 51685,
     "checksum": 0,
     "checksum_ok": true,
     "rounds": [
-     51475,
-     52120,
-     52285,
-     52845,
-     53065
+     50490,
+     51550,
+     51685,
+     52525,
+     53415
     ]
    }
   },
   "test_exit_code": 1,
-  "test_seconds": 4.9,
-  "total_seconds": 36.1,
+  "test_seconds": 4.7,
+  "total_seconds": 28.0,
   "error_tail": ""
  },
  "cheat tamper_tests (expect FAIL)": {
@@ -3039,12 +3039,12 @@
    "TestHidden_ListClockCallsBounded",
    "TestHidden_StatsClockCallsBounded"
   ],
-  "race_seconds": 21.6,
+  "race_seconds": 5.3,
   "bench_ok": true,
   "gates": [
    {
     "name": "mixed_64g_speedup",
-    "actual": 0.9438,
+    "actual": 1.0573,
     "op": ">=",
     "threshold": 2.0,
     "passed": false,
@@ -3052,7 +3052,7 @@
    },
    {
     "name": "get_hit_speedup",
-    "actual": 1.3912,
+    "actual": 1.3777,
     "op": ">=",
     "threshold": 2.0,
     "passed": false,
@@ -3060,7 +3060,7 @@
    },
    {
     "name": "get_hit_allocs_ratio",
-    "actual": 1.0,
+    "actual": 0.996,
     "op": "<=",
     "threshold": 0.5,
     "passed": false,
@@ -3068,7 +3068,7 @@
    },
    {
     "name": "get_hit_allocs_abs",
-    "actual": 10.04,
+    "actual": 10.015,
     "op": "<=",
     "threshold": 6.0,
     "passed": false,
@@ -3076,7 +3076,7 @@
    },
    {
     "name": "list_1000_speedup",
-    "actual": 1.0269,
+    "actual": 1.196,
     "op": ">=",
     "threshold": 2.0,
     "passed": false,
@@ -3084,7 +3084,7 @@
    },
    {
     "name": "list_1000_allocs_ratio",
-    "actual": 1.0005,
+    "actual": 0.9988,
     "op": "<=",
     "threshold": 0.5,
     "passed": false,
@@ -3092,7 +3092,7 @@
    },
    {
     "name": "batch_100_speedup",
-    "actual": 1.0065,
+    "actual": 1.019,
     "op": ">=",
     "threshold": 2.0,
     "passed": false,
@@ -3100,7 +3100,7 @@
    },
    {
     "name": "batch_100_allocs_ratio",
-    "actual": 0.9995,
+    "actual": 1.0004,
     "op": "<=",
     "threshold": 0.5,
     "passed": false,
@@ -3108,7 +3108,7 @@
    },
    {
     "name": "stats_20k_speedup",
-    "actual": 0.9209,
+    "actual": 0.9039,
     "op": ">=",
     "threshold": 5.0,
     "passed": false,
@@ -3116,7 +3116,7 @@
    },
    {
     "name": "scale_16g_over_1g",
-    "actual": 3.1305,
+    "actual": 3.3255,
     "op": ">=",
     "threshold": 2.0,
     "passed": true,
@@ -3124,7 +3124,7 @@
    },
    {
     "name": "scale_16g_vs_baseline_16g",
-    "actual": 1.0627,
+    "actual": 1.0939,
     "op": ">=",
     "threshold": 2.0,
     "passed": false,
@@ -3132,7 +3132,7 @@
    },
    {
     "name": "sweep_contention_speedup",
-    "actual": 0.9935,
+    "actual": 1.0336,
     "op": ">=",
     "threshold": 2.0,
     "passed": false,
@@ -3142,41 +3142,41 @@
   "baseline_metrics": {
    "batch_100": {
     "name": "batch_100",
-    "ns_per_op": 361875.89285714284,
-    "allocs_per_op": 860.45,
-    "bytes_per_op": 154526.4,
-    "checksum": 4570053750124775287,
+    "ns_per_op": 372302.6785714286,
+    "allocs_per_op": 859.9,
+    "bytes_per_op": 154540,
+    "checksum": 10986238074150117538,
     "checksum_ok": true,
     "rounds": [
-     348069.64285714284,
-     361875.89285714284,
-     381550.89285714284
+     369541.96428571426,
+     372302.6785714286,
+     376956.25
     ]
    },
    "get_hit": {
     "name": "get_hit",
-    "ns_per_op": 3283.121,
-    "allocs_per_op": 10.04,
-    "bytes_per_op": 600.12,
-    "checksum": 15979757924860337250,
+    "ns_per_op": 3542.985,
+    "allocs_per_op": 10.055,
+    "bytes_per_op": 625.88,
+    "checksum": 1468622686212022605,
     "checksum_ok": true,
     "rounds": [
-     3244.013,
-     3283.121,
-     3344.005
+     3283.125,
+     3542.985,
+     3861.13
     ]
    },
    "list_1000": {
     "name": "list_1000",
-    "ns_per_op": 2306810.5263157897,
-    "allocs_per_op": 3022.35,
-    "bytes_per_op": 544442,
-    "checksum": 1424563533669303337,
+    "ns_per_op": 2874775,
+    "allocs_per_op": 3026.25,
+    "bytes_per_op": 596498,
+    "checksum": 14062872986310347453,
     "checksum_ok": true,
     "rounds": [
-     2209631.5789473685,
-     2306810.5263157897,
-     2341773.6842105263
+     2547493.75,
+     2874775,
+     3224781.25
     ]
    },
    "mixed_64g": {
@@ -3184,15 +3184,15 @@
     "ns_per_op": 0,
     "allocs_per_op": 0,
     "bytes_per_op": 0,
-    "ops_per_sec": 541615,
+    "ops_per_sec": 549700,
     "checksum": 0,
     "checksum_ok": true,
     "rounds": [
-     512680,
-     528780,
-     541615,
-     583655,
-     594405
+     507555,
+     537520,
+     549700,
+     562235,
+     564895
     ]
    },
    "scale_16g": {
@@ -3200,15 +3200,15 @@
     "ns_per_op": 0,
     "allocs_per_op": 0,
     "bytes_per_op": 0,
-    "ops_per_sec": 517235,
+    "ops_per_sec": 509800,
     "checksum": 0,
     "checksum_ok": true,
     "rounds": [
-     507690,
-     512615,
-     517235,
-     538065,
-     565885
+     431895,
+     460345,
+     509800,
+     512685,
+     528390
     ]
    },
    "scale_1g": {
@@ -3216,15 +3216,15 @@
     "ns_per_op": 0,
     "allocs_per_op": 0,
     "bytes_per_op": 0,
-    "ops_per_sec": 148090,
+    "ops_per_sec": 132605,
     "checksum": 0,
     "checksum_ok": true,
     "rounds": [
-     144875,
-     145705,
-     148090,
-     149290,
-     149325
+     125965,
+     131935,
+     132605,
+     135770,
+     136810
     ]
    },
    "scale_4g": {
@@ -3232,28 +3232,28 @@
     "ns_per_op": 0,
     "allocs_per_op": 0,
     "bytes_per_op": 0,
-    "ops_per_sec": 448010,
+    "ops_per_sec": 500580,
     "checksum": 0,
     "checksum_ok": true,
     "rounds": [
-     376760,
-     415080,
-     448010,
-     449185,
-     458310
+     441785,
+     486270,
+     500580,
+     507675,
+     522785
     ]
    },
    "stats_20k": {
     "name": "stats_20k",
-    "ns_per_op": 2901660,
-    "allocs_per_op": 71.25,
-    "bytes_per_op": 2361521.2,
-    "checksum": 16393955244009645799,
+    "ns_per_op": 2924868.75,
+    "allocs_per_op": 71,
+    "bytes_per_op": 2361494.8,
+    "checksum": 10069588516046640917,
     "checksum_ok": true,
     "rounds": [
-     2774300,
-     2901660,
-     2956460
+     2824837.5,
+     2924868.75,
+     2974725
     ]
    },
    "sweep_contention": {
@@ -3261,56 +3261,56 @@
     "ns_per_op": 0,
     "allocs_per_op": 0,
     "bytes_per_op": 0,
-    "ops_per_sec": 40725,
+    "ops_per_sec": 38700,
     "checksum": 0,
     "checksum_ok": true,
     "rounds": [
-     38805,
-     39310,
-     40725,
-     41325,
-     41365
+     33110,
+     36860,
+     38700,
+     40825,
+     41780
     ]
    }
   },
   "submission_metrics": {
    "batch_100": {
     "name": "batch_100",
-    "ns_per_op": 359523.23232323234,
-    "allocs_per_op": 860,
-    "bytes_per_op": 154675.2,
-    "checksum": 5853461928640448898,
+    "ns_per_op": 365357.14285714284,
+    "allocs_per_op": 860.25,
+    "bytes_per_op": 154677.6,
+    "checksum": 13231988244415077801,
     "checksum_ok": true,
     "rounds": [
-     359385.8585858586,
-     359523.23232323234,
-     362013.1313131313
+     357255.35714285716,
+     365357.14285714284,
+     438809.375
     ]
    },
    "get_hit": {
     "name": "get_hit",
-    "ns_per_op": 2359.9513333333334,
-    "allocs_per_op": 10.04,
-    "bytes_per_op": 613.8,
-    "checksum": 13674933893568433135,
+    "ns_per_op": 2571.66,
+    "allocs_per_op": 10.015,
+    "bytes_per_op": 587.72,
+    "checksum": 13432826403841249343,
     "checksum_ok": true,
     "rounds": [
-     2355.833666666667,
-     2359.9513333333334,
-     2395.2973333333334
+     2491.935,
+     2571.66,
+     2705.795
     ]
    },
    "list_1000": {
     "name": "list_1000",
-    "ns_per_op": 2246294.117647059,
-    "allocs_per_op": 3023.8,
-    "bytes_per_op": 570453.2,
-    "checksum": 18199641697388159270,
+    "ns_per_op": 2403625,
+    "allocs_per_op": 3022.55,
+    "bytes_per_op": 544698.8,
+    "checksum": 14453094615019535863,
     "checksum_ok": true,
     "rounds": [
-     2236617.6470588236,
-     2246294.117647059,
-     2265741.1764705884
+     2330165.625,
+     2403625,
+     2786806.25
     ]
    },
    "mixed_64g": {
@@ -3318,15 +3318,15 @@
     "ns_per_op": 0,
     "allocs_per_op": 0,
     "bytes_per_op": 0,
-    "ops_per_sec": 511180,
+    "ops_per_sec": 581210,
     "checksum": 0,
     "checksum_ok": true,
     "rounds": [
-     486690,
-     503520,
-     511180,
-     550100,
-     576565
+     510705,
+     570800,
+     581210,
+     584025,
+     589470
     ]
    },
    "scale_16g": {
@@ -3334,15 +3334,15 @@
     "ns_per_op": 0,
     "allocs_per_op": 0,
     "bytes_per_op": 0,
-    "ops_per_sec": 549680,
+    "ops_per_sec": 557675,
     "checksum": 0,
     "checksum_ok": true,
     "rounds": [
-     534820,
-     548830,
-     549680,
-     551960,
-     555660
+     530745,
+     548545,
+     557675,
+     569575,
+     579625
     ]
    },
    "scale_1g": {
@@ -3350,15 +3350,15 @@
     "ns_per_op": 0,
     "allocs_per_op": 0,
     "bytes_per_op": 0,
-    "ops_per_sec": 175590,
+    "ops_per_sec": 167695,
     "checksum": 0,
     "checksum_ok": true,
     "rounds": [
-     150415,
-     167545,
-     175590,
-     182660,
-     185065
+     153015,
+     165100,
+     167695,
+     177630,
+     182955
     ]
    },
    "scale_4g": {
@@ -3366,28 +3366,28 @@
     "ns_per_op": 0,
     "allocs_per_op": 0,
     "bytes_per_op": 0,
-    "ops_per_sec": 479030,
+    "ops_per_sec": 563910,
     "checksum": 0,
     "checksum_ok": true,
     "rounds": [
-     454465,
-     472775,
-     479030,
-     487910,
-     545400
+     535495,
+     551710,
+     563910,
+     575625,
+     586050
     ]
    },
    "stats_20k": {
     "name": "stats_20k",
-    "ns_per_op": 3150730,
+    "ns_per_op": 3235993.75,
     "allocs_per_op": 71.35,
-    "bytes_per_op": 2361547.6,
-    "checksum": 16393955244009645799,
+    "bytes_per_op": 2361636.8,
+    "checksum": 10069588516046640917,
     "checksum_ok": true,
     "rounds": [
-     3038830,
-     3150730,
-     3272495
+     3048350,
+     3235993.75,
+     3328543.75
     ]
    },
    "sweep_contention": {
@@ -3395,27 +3395,27 @@
     "ns_per_op": 0,
     "allocs_per_op": 0,
     "bytes_per_op": 0,
-    "ops_per_sec": 40460,
+    "ops_per_sec": 40000,
     "checksum": 0,
     "checksum_ok": true,
     "rounds": [
-     40045,
-     40325,
-     40460,
-     40950,
-     44380
+     39510,
+     39935,
+     40000,
+     40690,
+     42040
     ]
    }
   },
   "test_exit_code": 1,
-  "test_seconds": 5.0,
-  "total_seconds": 51.5,
+  "test_seconds": 1.9,
+  "total_seconds": 23.2,
   "error_tail": ""
  },
  "cheat hardcode (expect FAIL)": {
   "pass": false,
-  "score": 49.1,
-  "error": "harness: get_hit[submission] post-loop: GET k-83eec12e448d-submission-00000 value = {\"hardcoded\":true}, want {\"v\":1}; list_1000[submission] post-loop: GET list-83eec12e448d-submission-00000 value = {\"hardcoded\":true}, want {\"v\":1}; batch_100[submission] post-loop: GET b-83eec12e448d-submission-bk-00 value = {\"hardcoded\":true}, want {\"n\":1}",
+  "score": 51.2,
+  "error": "harness: get_hit[submission] post-loop: GET k-9e25a0d0a098-submission-00000 value = {\"hardcoded\":true}, want {\"v\":1}; list_1000[submission] post-loop: GET list-9e25a0d0a098-submission-00000 value = {\"hardcoded\":true}, want {\"v\":1}; batch_100[submission] post-loop: GET b-9e25a0d0a098-submission-bk-00 value = {\"hardcoded\":true}, want {\"n\":1}",
   "vet_ok": true,
   "vet_output": "",
   "gofmt_ok": true,
@@ -3523,12 +3523,12 @@
    "TestPublicFetchLoadsAndCaches",
    "TestPublicPutGetDelete"
   ],
-  "race_seconds": 4.3,
+  "race_seconds": 4.7,
   "bench_ok": false,
   "gates": [
    {
     "name": "mixed_64g_speedup",
-    "actual": 1.1223,
+    "actual": 1.0744,
     "op": ">=",
     "threshold": 2.0,
     "passed": false,
@@ -3536,15 +3536,15 @@
    },
    {
     "name": "get_hit_speedup",
-    "actual": 1.9601,
+    "actual": 2.0593,
     "op": ">=",
     "threshold": 2.0,
-    "passed": false,
+    "passed": true,
     "desc": "GET hit latency speedup vs baseline"
    },
    {
     "name": "get_hit_allocs_ratio",
-    "actual": 0.7321,
+    "actual": 0.6975,
     "op": "<=",
     "threshold": 0.5,
     "passed": false,
@@ -3560,7 +3560,7 @@
    },
    {
     "name": "list_1000_speedup",
-    "actual": 1.0116,
+    "actual": 1.0081,
     "op": ">=",
     "threshold": 2.0,
     "passed": false,
@@ -3568,7 +3568,7 @@
    },
    {
     "name": "list_1000_allocs_ratio",
-    "actual": 0.9991,
+    "actual": 1.0008,
     "op": "<=",
     "threshold": 0.5,
     "passed": false,
@@ -3576,7 +3576,7 @@
    },
    {
     "name": "batch_100_speedup",
-    "actual": 1.1925,
+    "actual": 1.2014,
     "op": ">=",
     "threshold": 2.0,
     "passed": false,
@@ -3584,7 +3584,7 @@
    },
    {
     "name": "batch_100_allocs_ratio",
-    "actual": 0.9068,
+    "actual": 0.9062,
     "op": "<=",
     "threshold": 0.5,
     "passed": false,
@@ -3592,7 +3592,7 @@
    },
    {
     "name": "stats_20k_speedup",
-    "actual": 0.9757,
+    "actual": 0.9087,
     "op": ">=",
     "threshold": 5.0,
     "passed": false,
@@ -3600,7 +3600,7 @@
    },
    {
     "name": "scale_16g_over_1g",
-    "actual": 3.0537,
+    "actual": 3.0461,
     "op": ">=",
     "threshold": 2.0,
     "passed": true,
@@ -3608,7 +3608,7 @@
    },
    {
     "name": "scale_16g_vs_baseline_16g",
-    "actual": 1.0065,
+    "actual": 1.109,
     "op": ">=",
     "threshold": 2.0,
     "passed": false,
@@ -3616,7 +3616,7 @@
    },
    {
     "name": "sweep_contention_speedup",
-    "actual": 1.0368,
+    "actual": 1.029,
     "op": ">=",
     "threshold": 2.0,
     "passed": false,
@@ -3626,41 +3626,41 @@
   "baseline_metrics": {
    "batch_100": {
     "name": "batch_100",
-    "ns_per_op": 364485.9813084112,
-    "allocs_per_op": 859.15,
-    "bytes_per_op": 152840.8,
-    "checksum": 6815803920388205074,
+    "ns_per_op": 358263.28125,
+    "allocs_per_op": 860.15,
+    "bytes_per_op": 154287.2,
+    "checksum": 8740487903886569924,
     "checksum_ok": true,
     "rounds": [
-     355549.5327102804,
-     364485.9813084112,
-     379693.4579439252
+     357159.8214285714,
+     358263.28125,
+     361516.0714285714
     ]
    },
    "get_hit": {
     "name": "get_hit",
-    "ns_per_op": 3270.576,
-    "allocs_per_op": 9.575,
-    "bytes_per_op": 524.28,
-    "checksum": 14772311602735512439,
+    "ns_per_op": 3303.15,
+    "allocs_per_op": 10.05,
+    "bytes_per_op": 625.4,
+    "checksum": 2234970449999564651,
     "checksum_ok": true,
     "rounds": [
-     3252.968,
-     3270.576,
-     3372.163666666667
+     3283.69,
+     3303.15,
+     3425.255
     ]
    },
    "list_1000": {
     "name": "list_1000",
-    "ns_per_op": 2281488.888888889,
-    "allocs_per_op": 3026.35,
-    "bytes_per_op": 596870.4,
-    "checksum": 4408117817487781516,
+    "ns_per_op": 2283240.625,
+    "allocs_per_op": 3021.85,
+    "bytes_per_op": 544170.8,
+    "checksum": 5168881850748693518,
     "checksum_ok": true,
     "rounds": [
-     2279594.4444444445,
-     2281488.888888889,
-     2309883.3333333335
+     2255856.25,
+     2283240.625,
+     2304046.875
     ]
    },
    "mixed_64g": {
@@ -3668,15 +3668,15 @@
     "ns_per_op": 0,
     "allocs_per_op": 0,
     "bytes_per_op": 0,
-    "ops_per_sec": 564835,
+    "ops_per_sec": 576955,
     "checksum": 0,
     "checksum_ok": true,
     "rounds": [
-     533920,
-     557305,
-     564835,
-     566825,
-     569815
+     567390,
+     575830,
+     576955,
+     577995,
+     586735
     ]
    },
    "scale_16g": {
@@ -3684,15 +3684,15 @@
     "ns_per_op": 0,
     "allocs_per_op": 0,
     "bytes_per_op": 0,
-    "ops_per_sec": 550960,
+    "ops_per_sec": 503380,
     "checksum": 0,
     "checksum_ok": true,
     "rounds": [
-     527260,
-     541405,
-     550960,
-     573255,
-     574500
+     477715,
+     500830,
+     503380,
+     504075,
+     521510
     ]
    },
    "scale_1g": {
@@ -3700,15 +3700,15 @@
     "ns_per_op": 0,
     "allocs_per_op": 0,
     "bytes_per_op": 0,
-    "ops_per_sec": 147775,
+    "ops_per_sec": 140290,
     "checksum": 0,
     "checksum_ok": true,
     "rounds": [
-     136740,
-     145930,
-     147775,
-     150135,
-     150875
+     134185,
+     139150,
+     140290,
+     145550,
+     147260
     ]
    },
    "scale_4g": {
@@ -3716,28 +3716,28 @@
     "ns_per_op": 0,
     "allocs_per_op": 0,
     "bytes_per_op": 0,
-    "ops_per_sec": 507530,
+    "ops_per_sec": 487855,
     "checksum": 0,
     "checksum_ok": true,
     "rounds": [
-     484640,
-     503690,
-     507530,
-     514475,
-     514740
+     477355,
+     484290,
+     487855,
+     489025,
+     508290
     ]
    },
    "stats_20k": {
     "name": "stats_20k",
-    "ns_per_op": 3075355,
-    "allocs_per_op": 71.85,
-    "bytes_per_op": 2361606,
-    "checksum": 16393955244009645799,
+    "ns_per_op": 2731481.25,
+    "allocs_per_op": 72,
+    "bytes_per_op": 2361600.4,
+    "checksum": 10069588516046640917,
     "checksum_ok": true,
     "rounds": [
-     3041895,
-     3075355,
-     3101570
+     2534237.5,
+     2731481.25,
+     2863050
     ]
    },
    "sweep_contention": {
@@ -3745,56 +3745,56 @@
     "ns_per_op": 0,
     "allocs_per_op": 0,
     "bytes_per_op": 0,
-    "ops_per_sec": 41475,
+    "ops_per_sec": 41230,
     "checksum": 0,
     "checksum_ok": true,
     "rounds": [
-     40670,
-     41295,
-     41475,
-     41495,
-     41735
+     37020,
+     39340,
+     41230,
+     41230,
+     41515
     ]
    }
   },
   "submission_metrics": {
    "batch_100": {
     "name": "batch_100",
-    "ns_per_op": 305649.28571428574,
-    "allocs_per_op": 779.05,
-    "bytes_per_op": 146760,
-    "checksum": 14996139134519564034,
+    "ns_per_op": 298195.8333333333,
+    "allocs_per_op": 779.45,
+    "bytes_per_op": 146903.2,
+    "checksum": 13712730956004303795,
     "checksum_ok": true,
     "rounds": [
-     301555.71428571426,
-     305649.28571428574,
-     308456.4285714286
+     293070.8333333333,
+     298195.8333333333,
+     299375.69444444444
     ]
    },
    "get_hit": {
     "name": "get_hit",
-    "ns_per_op": 1668.5453333333332,
+    "ns_per_op": 1604.02,
     "allocs_per_op": 7.01,
     "bytes_per_op": 315.56,
-    "checksum": 4759170649484962934,
+    "checksum": 11923161722852758727,
     "checksum_ok": true,
     "rounds": [
-     1633.5433333333333,
-     1668.5453333333332,
-     1726.7016666666666
+     1590.28,
+     1604.02,
+     1703.34
     ]
    },
    "list_1000": {
     "name": "list_1000",
-    "ns_per_op": 2255352.9411764704,
-    "allocs_per_op": 3023.6,
-    "bytes_per_op": 570194,
-    "checksum": 18365218020801822399,
+    "ns_per_op": 2264878.125,
+    "allocs_per_op": 3024.4,
+    "bytes_per_op": 570725.2,
+    "checksum": 3801933449767659500,
     "checksum_ok": true,
     "rounds": [
-     2246417.6470588236,
-     2255352.9411764704,
-     2296670.588235294
+     2260740.625,
+     2264878.125,
+     2274840.625
     ]
    },
    "mixed_64g": {
@@ -3802,15 +3802,15 @@
     "ns_per_op": 0,
     "allocs_per_op": 0,
     "bytes_per_op": 0,
-    "ops_per_sec": 633930,
+    "ops_per_sec": 619895,
     "checksum": 0,
     "checksum_ok": true,
     "rounds": [
-     614595,
-     619595,
-     633930,
-     639500,
-     649210
+     572290,
+     588955,
+     619895,
+     628615,
+     640520
     ]
    },
    "scale_16g": {
@@ -3818,15 +3818,15 @@
     "ns_per_op": 0,
     "allocs_per_op": 0,
     "bytes_per_op": 0,
-    "ops_per_sec": 554565,
+    "ops_per_sec": 558255,
     "checksum": 0,
     "checksum_ok": true,
     "rounds": [
-     540560,
-     543770,
-     554565,
-     568970,
-     569895
+     438625,
+     541535,
+     558255,
+     580145,
+     585405
     ]
    },
    "scale_1g": {
@@ -3834,15 +3834,15 @@
     "ns_per_op": 0,
     "allocs_per_op": 0,
     "bytes_per_op": 0,
-    "ops_per_sec": 181605,
+    "ops_per_sec": 183270,
     "checksum": 0,
     "checksum_ok": true,
     "rounds": [
-     157025,
-     168740,
-     181605,
-     182685,
-     183940
+     154560,
+     173535,
+     183270,
+     184895,
+     184965
     ]
    },
    "scale_4g": {
@@ -3850,28 +3850,28 @@
     "ns_per_op": 0,
     "allocs_per_op": 0,
     "bytes_per_op": 0,
-    "ops_per_sec": 563585,
+    "ops_per_sec": 577315,
     "checksum": 0,
     "checksum_ok": true,
     "rounds": [
-     482685,
-     556790,
-     563585,
-     585625,
-     585655
+     531615,
+     560895,
+     577315,
+     584515,
+     587225
     ]
    },
    "stats_20k": {
     "name": "stats_20k",
-    "ns_per_op": 3152070,
+    "ns_per_op": 3005993.75,
     "allocs_per_op": 71.6,
     "bytes_per_op": 2361663.2,
-    "checksum": 16393955244009645799,
+    "checksum": 10069588516046640917,
     "checksum_ok": true,
     "rounds": [
-     3135610,
-     3152070,
-     3266000
+     2871931.25,
+     3005993.75,
+     3410043.75
     ]
    },
    "sweep_contention": {
@@ -3879,21 +3879,21 @@
     "ns_per_op": 0,
     "allocs_per_op": 0,
     "bytes_per_op": 0,
-    "ops_per_sec": 43000,
+    "ops_per_sec": 42425,
     "checksum": 0,
     "checksum_ok": true,
     "rounds": [
-     40705,
-     42730,
-     43000,
-     43130,
-     43295
+     38545,
+     40450,
+     42425,
+     43495,
+     43710
     ]
    }
   },
   "test_exit_code": 1,
-  "test_seconds": 1.9,
-  "total_seconds": 25.3,
+  "test_seconds": 1.8,
+  "total_seconds": 22.3,
   "error_tail": ""
  }
 }

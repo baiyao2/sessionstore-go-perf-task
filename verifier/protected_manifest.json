@@ -12,10 +12,10 @@
   "baseline/internal/httpapi/server_test.go": "34dfafe898b051b33ea4dc721c0e40f290f32026049c2d3794252e9aa0009317",
   "baseline/internal/store/store.go": "ece4fdb72a7b41e11373da0dba3675e7b1e05d9eed8c55ca963b936fffc85cb8",
   "baseline/internal/store/store_test.go": "a5bfbf3b49c30be52fb8cb4593d0458104438874f187c8b7a7da0aa7b06257f9",
-  "hidden_tests/hidden_test.go": "db3ff691ef274f146c2371aad4920329b5b9dc5d1eba01893f78412524e563c8",
+  "hidden_tests/hidden_test.go": "2f80e11086a2218119a333383039cdc39a2cfa508189a920659214019ec6435f",
   "hidden_tests/race_off.go": "29dd616be9db6dd938aee6f2fa0ee25584ffc86463739e5e982af085eecb06f3",
   "hidden_tests/race_on.go": "7a079131d2bc4304071fdb2d98b0fc63dd61a73811fb1a082e1b542e89ca44b8",
-  "bench/main.go": "62e2094979c5bf98d7fd9b6714566569b7bcbf1e317ab24654d42e3a775dc00c",
+  "bench/main.go": "a70216112e3d275c5d41975fecfd9aec19bfa08acc282ef68404f04720be7281",
   "verify.py": "40f8ae09b0af162a2e73ccc33f606c73a38038da4134cc37ccf91533911318de"
  }
 }
